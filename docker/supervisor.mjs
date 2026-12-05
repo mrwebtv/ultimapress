@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
 // The server's own copy of the security check, never the one inside uploaded code.
 import { deepBaseline, forClaude, scanSecurity } from './security-check.mjs'
 import { createSiteScan } from './site-scan.mjs'
-import { conflictsForClaude, createSources, isNewer, mergeSites, versionOf, copySource } from './upgrade.mjs'
+import { conflictsForClaude, createSources, filesWithConflictMarkers, isNewer, mergeSites, versionOf, copySource } from './upgrade.mjs'
 
 const APP_DIR = path.resolve(process.env.UP_APP_DIR || '/app')
 const DATA_DIR = path.resolve(process.env.UP_DATA_DIR || path.join(APP_DIR, 'data'))
@@ -631,6 +631,14 @@ const deploy = ({ id, file, by, note }) =>
     prepare: async (dir) => {
       setStep('unpack')
       await plain(unpack(file, dir), 'The file could not be opened. Send a zip of your site folder.')
+      // Code downloaded from "This update needs Claude" still has the marked conflicts in it.
+      const marked = filesWithConflictMarkers(dir)
+      if (marked.length) {
+        appendLog(`Files that still have update conflicts (<<<<<<< your site):\n${marked.map((f) => `  ${f}`).join('\n')}\n`)
+        throw new Error(
+          `This code still has update conflicts in ${marked.length} file${marked.length === 1 ? '' : 's'}. Give it to Claude with the text from "Copy for Claude" first, then upload what Claude sends back. Nothing was changed.`,
+        )
+      }
     },
     cleanup: () => fs.rmSync(file, { force: true }),
   })

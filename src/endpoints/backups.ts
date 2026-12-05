@@ -1,3 +1,4 @@
+import { confirmPassword } from '@/utilities/confirmPassword'
 import crypto from 'crypto'
 import fs from 'fs'
 import os from 'os'
@@ -32,18 +33,6 @@ import {
 const deny = () => Response.json({ error: 'Administrators only' }, { status: 403 })
 const admin = (req: PayloadRequest) => hasRole(req.user, 'admin')
 const param = (req: PayloadRequest, key: string) => String((req.routeParams as Record<string, unknown> | undefined)?.[key] || '')
-
-/** True when `password` is the logged-in administrator's password. */
-async function passwordOk(req: PayloadRequest, password: unknown): Promise<boolean> {
-  const email = (req.user as { email?: string } | null)?.email
-  if (!email || typeof password !== 'string' || !password || password.length > 500) return false
-  try {
-    await req.payload.login({ collection: 'users', data: { email, password } })
-    return true
-  } catch {
-    return false
-  }
-}
 
 export const backupEndpoints: Endpoint[] = [
   {
@@ -114,9 +103,8 @@ export const backupEndpoints: Endpoint[] = [
     method: 'post',
     handler: async (req) => {
       if (!admin(req)) return deny()
-      if (!(await passwordOk(req, req.headers.get('x-up-password')))) {
-        return Response.json({ error: 'Wrong password.' }, { status: 403 })
-      }
+      const check = await confirmPassword(req, req.headers.get('x-up-password'))
+      if (!check.ok) return Response.json({ error: check.error }, { status: check.status })
       const length = Number(req.headers.get('content-length') || 0)
       if (length > MAX_PACKAGE) return Response.json({ error: 'That file is too big (over 5 GB).' }, { status: 413 })
       if (!req.body) return Response.json({ error: 'Choose a site file.' }, { status: 400 })

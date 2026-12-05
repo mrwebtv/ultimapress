@@ -30,6 +30,7 @@ open the project in Claude and describe it; Claude builds it straight into your 
 ## Contents
 
 - [Online store (built in, off by default)](#online-store-built-in-off-by-default)
+- [What's new in 1.2.1](#whats-new-in-121)
 - [What's new in 1.2](#whats-new-in-12)
 - [What's new in 1.1.4](#whats-new-in-114)
 - [What's new in 1.1.3](#whats-new-in-113)
@@ -118,6 +119,16 @@ It is built on Payload's own ecommerce plugin (`@payloadcms/plugin-ecommerce`, p
 
 Shop addresses: `/shop`, `/shop/category/…`, `/shop/brand/…`, `/product/…`, `/cart`,
 `/checkout`, `/account`, `/wishlist`, `/compare`.
+
+## What's new in 1.2.1
+
+**Smoother updates**
+- Updating works with two-factor login on: confirming an update, Go back, a deploy key or automatic updates now only asks for your password
+- A clear message when too many wrong passwords lock the account for 15 minutes
+- Sites with their own features made on Windows: updates now combine your changes line by line, so Claude only needs to look at the few lines both sides changed
+- Site code checks an upload for unfinished update conflicts and says so before building
+
+**Updating from 1.1.x**: if two-factor login is on, turn it off for this one update and back on afterwards, or use **Update** in Hostinger Docker Manager, which needs no password.
 
 ## What's new in 1.2
 
