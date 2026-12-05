@@ -7,6 +7,15 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return
   if (process.env.UP_SKIP_STATIC === '1' || process.env.UP_DISABLE_BACKGROUND === '1') return
 
+  // Standard line endings for the site's own code, so updates combine it line by line.
+  try {
+    const { normalizeOwnVersion } = await import('./siteCode/lineEndings')
+    const n = normalizeOwnVersion()
+    if (n) console.log(`[UltimaPress] ${n} file(s) of your version now use standard line endings.`)
+  } catch {
+    /* never stops the site from starting */
+  }
+
   const crypto = await import('crypto')
   // The key the internal calls use; made per start unless one is configured.
   if (!process.env.CRON_SECRET) process.env.CRON_SECRET = crypto.randomBytes(24).toString('hex')

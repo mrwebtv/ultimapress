@@ -1,6 +1,6 @@
 {
   "name": "ultimapress",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "UltimaPress: the WordPress alternative you can ask Claude to build anything on. Built on Payload CMS.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",

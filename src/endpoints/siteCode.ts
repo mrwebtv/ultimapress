@@ -1,3 +1,4 @@
+import { confirmPassword } from '@/utilities/confirmPassword'
 import { spawn } from 'child_process'
 import fs from 'fs'
 import path from 'path'
@@ -32,18 +33,6 @@ const unavailable = () =>
 
 const admin = (req: PayloadRequest) => (hasRole(req.user, 'admin') ? req.user : null)
 const who = (req: PayloadRequest) => (req.user as { email?: string } | null)?.email || 'admin'
-
-/** True when `password` is the logged-in administrator's password. */
-async function passwordOk(req: PayloadRequest, password: unknown): Promise<boolean> {
-  const email = (req.user as { email?: string } | null)?.email
-  if (!email || typeof password !== 'string' || !password) return false
-  try {
-    await req.payload.login({ collection: 'users', data: { email, password } })
-    return true
-  } catch {
-    return false
-  }
-}
 
 const body = async (req: PayloadRequest): Promise<Record<string, unknown>> => {
   try {
@@ -160,7 +149,8 @@ const upload: Endpoint = {
       })
     }
 
-    if (!(await passwordOk(req, form?.get('password')))) return json({ error: 'Wrong password.' }, 403)
+    const check = await confirmPassword(req, form?.get('password'))
+    if (!check.ok) return json({ error: check.error }, check.status)
     const saved = await saveUpload(file)
     const res = await supervisor('/deploy', { file: saved.file, by: who(req), note: saved.name })
     return json(res.data, res.status)
@@ -175,7 +165,8 @@ const deploy: Endpoint = {
     if (!admin(req)) return json({ error: 'Administrators only.' }, 401)
     if (!siteCodeAvailable()) return unavailable()
     const data = await body(req)
-    if (!(await passwordOk(req, data.password))) return json({ error: 'Wrong password.' }, 403)
+    const check = await confirmPassword(req, data.password)
+    if (!check.ok) return json({ error: check.error }, check.status)
     const staged = readStaged()
     if (!staged) return json({ error: 'There is no update waiting.' }, 400)
     const res = await supervisor('/deploy', { file: staged.file, by: who(req), note: 'Sent by Claude' })
@@ -204,7 +195,8 @@ const revert: Endpoint = {
     if (!admin(req)) return json({ error: 'Administrators only.' }, 401)
     if (!siteCodeAvailable()) return unavailable()
     const data = await body(req)
-    if (!(await passwordOk(req, data.password))) return json({ error: 'Wrong password.' }, 403)
+    const check = await confirmPassword(req, data.password)
+    if (!check.ok) return json({ error: check.error }, check.status)
     const res = await supervisor('/revert', {
       to: data.to === 'official' ? 'official' : 'previous',
       restoreData: data.restoreData === true,
@@ -222,7 +214,8 @@ const key: Endpoint = {
     if (!admin(req)) return json({ error: 'Administrators only.' }, 401)
     if (!siteCodeAvailable()) return unavailable()
     const data = await body(req)
-    if (!(await passwordOk(req, data.password))) return json({ error: 'Wrong password.' }, 403)
+    const check = await confirmPassword(req, data.password)
+    if (!check.ok) return json({ error: check.error }, check.status)
     return json({ key: createDeployKey(), site: getServerSideURL() })
   },
 }
@@ -247,7 +240,8 @@ const upgrade: Endpoint = {
     if (!admin(req)) return json({ error: 'Administrators only.' }, 401)
     if (!siteCodeAvailable()) return unavailable()
     const data = await body(req)
-    if (!(await passwordOk(req, data.password))) return json({ error: 'Wrong password.' }, 403)
+    const check = await confirmPassword(req, data.password)
+    if (!check.ok) return json({ error: check.error }, check.status)
     const res = await supervisor('/upgrade', { by: who(req) })
     return json(res.data, res.status)
   },
@@ -261,7 +255,8 @@ const autoUpdate: Endpoint = {
     if (!admin(req)) return json({ error: 'Administrators only.' }, 401)
     if (!siteCodeAvailable()) return unavailable()
     const data = await body(req)
-    if (!(await passwordOk(req, data.password))) return json({ error: 'Wrong password.' }, 403)
+    const check = await confirmPassword(req, data.password)
+    if (!check.ok) return json({ error: check.error }, check.status)
     const res = await supervisor('/auto-update', { enabled: data.enabled === true, by: who(req) })
     return json(res.data, res.status)
   },

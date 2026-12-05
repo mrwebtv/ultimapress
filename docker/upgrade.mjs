@@ -85,6 +85,27 @@ const read = (root, rel) => {
 }
 const same = (a, b) => (a === null || b === null ? a === b : a.equals(b))
 const isBinary = (buf) => buf !== null && buf.subarray(0, 8000).includes(0)
+
+/**
+ * Reads Windows line endings (CRLF) as Unix ones (LF). Claude Code on Windows writes CRLF, and
+ * without this every line of a file it touched differs from UltimaPress's, so a whole file became
+ * one conflict. Only for text that is valid UTF-8, so nothing else is altered.
+ */
+export const toLF = (buf) => {
+  if (buf === null || isBinary(buf) || !buf.includes(13)) return buf
+  const text = buf.toString('utf8')
+  if (!Buffer.from(text, 'utf8').equals(buf)) return buf
+  return Buffer.from(text.replace(/\r\n/g, '\n'), 'utf8')
+}
+
+const MARKER = /^(<{7}|>{7}) \S/m
+
+/** Source files that still hold merge conflict markers (`<<<<<<< ` or `>>>>>>> ` at the start of a line). */
+export const filesWithConflictMarkers = (root) =>
+  sourceFiles(root).filter((rel) => {
+    const buf = read(root, rel)
+    return buf !== null && buf.length < 5 * 1024 * 1024 && !isBinary(buf) && MARKER.test(buf.toString('utf8'))
+  })
 const write = (root, rel, buf) => {
   const file = path.join(root, rel)
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -186,9 +207,9 @@ export const mergeSites = ({ base, ours, theirs, out, baseVersion, newVersion })
   fs.mkdirSync(out, { recursive: true })
 
   for (const rel of [...all].sort()) {
-    const b = read(base, rel)
-    const o = read(ours, rel)
-    const t = read(theirs, rel)
+    const b = toLF(read(base, rel))
+    const o = toLF(read(ours, rel))
+    const t = toLF(read(theirs, rel))
     const keep = (buf) => buf !== null && write(out, rel, buf)
 
     if (same(o, t)) keep(o)

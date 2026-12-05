@@ -29,6 +29,7 @@ open the project in Claude and describe it; Claude builds it straight into your 
 
 ## Contents
 
+- [What's new in 1.1.5](#whats-new-in-115)
 - [What's new in 1.1.4](#whats-new-in-114)
 - [What's new in 1.1.3](#whats-new-in-113)
 - [What's new in 1.1.2](#whats-new-in-112)
@@ -50,6 +51,16 @@ open the project in Claude and describe it; Claude builds it straight into your 
 - [Local development](#local-development)
 - [Requirements](#requirements)
 - [Credits and licence](#credits-and-licence)
+
+## What's new in 1.1.5
+
+**Smoother updates** (a small update that prepares your site for 1.2)
+- Updating works with two-factor login on: confirming an update, Go back, a deploy key or automatic updates now only asks for your password
+- A clear message when too many wrong passwords lock the account for 15 minutes
+- Sites with their own features made on Windows: your site's code gets standard line endings when it starts, so the next update combines your changes with the new UltimaPress line by line
+- Site code checks an upload for unfinished update conflicts and says so before building
+
+**Updating to 1.1.5**: if two-factor login is on, turn it off for this one update and back on afterwards.
 
 ## What's new in 1.1.4
 

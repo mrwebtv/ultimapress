@@ -18,9 +18,13 @@ const codeFrom = (req: Parameters<CollectionBeforeLoginHook>[0]['req']) => {
 }
 
 /** At login: accounts with two-factor on need a valid 6-digit code as well as the password. */
-export const requireTwoFactor: CollectionBeforeLoginHook = async ({ user, req }) => {
+export const requireTwoFactor: CollectionBeforeLoginHook = async ({ user, req, context }) => {
   const u = user as TwoFactorUser
   if (!u.twoFactorEnabled || !u.twoFactorSecret) return user
+  // Confirming the password for an update or restore (src/utilities/confirmPassword.ts): the
+  // administrator is already logged in with their code, and this flag only comes from server code.
+  const recheck = (context as { upPasswordRecheck?: unknown } | undefined)?.upPasswordRecheck
+  if (recheck !== undefined && String(recheck) === String(u.id)) return user
   if (tooManyMisses(u.id)) throw new APIError('Too many wrong codes. Try again in 15 minutes.', 429, null, true)
   const code = codeFrom(req)
   if (!code) throw new APIError('Enter the 6-digit code from your authenticator app.', 401, null, true)
