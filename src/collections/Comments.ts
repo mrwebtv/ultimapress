@@ -3,7 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 import { revalidatePath } from 'next/cache'
 
-import { isAdminOrEditor, hasRole } from '../access/roles'
+import { isAdminOrEditor, hasRole, isStaff } from '../access/roles'
 
 /**
  * Comments with moderation, like WordPress's Discussion settings.
@@ -52,7 +52,7 @@ export const Comments: CollectionConfig = {
           required: true,
           access: {
             // Emails are never shown publicly.
-            read: ({ req: { user } }) => Boolean(user),
+            read: ({ req: { user } }) => isStaff(user),
           },
         },
       ],

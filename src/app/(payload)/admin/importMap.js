@@ -35,6 +35,12 @@ import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { TwoFactorSetup as TwoFactorSetup_88ac03fc2a6ab16591b31f53ee853a7e } from '@/components/admin/TwoFactor/Setup.client'
 import { NotFoundFix as NotFoundFix_2c84312c2d91efacce142c962691b349 } from '@/components/admin/NotFoundFix'
+import { SpecGroupsLink as SpecGroupsLink_e57bab7e4a9b1e42783de24b2f2078ba } from '@/components/admin/Store/SpecGroupsLink'
+import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
+import { GenerateVariants as GenerateVariants_3c89a7d70a5493cef57cd1d70dd8013a } from '@/components/admin/Store/GenerateVariants'
+import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
+import { PriceInput as PriceInput_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
+import { OrderActions as OrderActions_da24359b22ab024fd19ef1cf5c3d87a9 } from '@/components/admin/Store/OrderActions'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
@@ -55,6 +61,8 @@ import { BackupsView as BackupsView_3fc868992e198698abbb84f1f5b7e9a2 } from '@/c
 import { SecurityView as SecurityView_7b150c3643d9d999daa9a1b5a6c7f58d } from '@/components/admin/Security'
 import { SiteHealthView as SiteHealthView_d4e83effe407d4ac20444a24c223e7dd } from '@/components/admin/SiteHealth'
 import { AnalyticsView as AnalyticsView_8125a12f0fb1a035238912b1ee8c5989 } from '@/components/admin/Analytics'
+import { StoreReportsView as StoreReportsView_d957eec05f4251ea530afc569a2b1f9e } from '@/components/admin/Store/views'
+import { StoreImportExportView as StoreImportExportView_d957eec05f4251ea530afc569a2b1f9e } from '@/components/admin/Store/views'
 import { VisualBuilderView as VisualBuilderView_db60f75f7f67d7a2e3bb247b69a08d61 } from '@/components/admin/VisualBuilder'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -97,6 +105,12 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/TwoFactor/Setup.client#TwoFactorSetup": TwoFactorSetup_88ac03fc2a6ab16591b31f53ee853a7e,
   "@/components/admin/NotFoundFix#NotFoundFix": NotFoundFix_2c84312c2d91efacce142c962691b349,
+  "@/components/admin/Store/SpecGroupsLink#SpecGroupsLink": SpecGroupsLink_e57bab7e4a9b1e42783de24b2f2078ba,
+  "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
+  "@/components/admin/Store/GenerateVariants#GenerateVariants": GenerateVariants_3c89a7d70a5493cef57cd1d70dd8013a,
+  "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,
+  "@payloadcms/plugin-ecommerce/rsc#PriceInput": PriceInput_b91672ccd6e8b071c11142ab941fedfb,
+  "@/components/admin/Store/OrderActions#OrderActions": OrderActions_da24359b22ab024fd19ef1cf5c3d87a9,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
@@ -117,6 +131,8 @@ export const importMap = {
   "@/components/admin/Security#SecurityView": SecurityView_7b150c3643d9d999daa9a1b5a6c7f58d,
   "@/components/admin/SiteHealth#SiteHealthView": SiteHealthView_d4e83effe407d4ac20444a24c223e7dd,
   "@/components/admin/Analytics#AnalyticsView": AnalyticsView_8125a12f0fb1a035238912b1ee8c5989,
+  "@/components/admin/Store/views#StoreReportsView": StoreReportsView_d957eec05f4251ea530afc569a2b1f9e,
+  "@/components/admin/Store/views#StoreImportExportView": StoreImportExportView_d957eec05f4251ea530afc569a2b1f9e,
   "@/components/admin/VisualBuilder#VisualBuilderView": VisualBuilderView_db60f75f7f67d7a2e3bb247b69a08d61,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

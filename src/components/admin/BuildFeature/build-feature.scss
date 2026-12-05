@@ -117,6 +117,8 @@
   &__prompt {
     margin-top: 6px;
     width: 100%;
+    /* Full width including its padding and border, so it never sticks out of its card. */
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 10px;

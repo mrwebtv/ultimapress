@@ -2,7 +2,7 @@
  * UltimaPress admin skin.
  * Brand colours come from the UltimaPress logo: cyan, blue, violet, magenta, pink,
  * orange and yellow. Light and dark modes are both first-class; switch them at the
- * bottom of the Spine (the menu, src/components/admin/Spine). Payload's own styles sit in @layer payload-default, so these
+ * bottom of the admin menu (the Sidebar, src/components/admin/Spine). Payload's own styles sit in @layer payload-default, so these
  * plain rules win.
  */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -125,7 +125,7 @@ html[data-theme='dark'] .template-default__wrap {
   background: transparent;
 }
 /* No breadcrumb and no account icon in the top bar: each page already shows its
-   own title, and the avatar at the bottom of the Spine opens the account. */
+   own title, and "Your account" at the bottom of the menu opens the account. */
 .app-header .step-nav,
 .app-header__gradient-placeholder,
 .app-header__account {

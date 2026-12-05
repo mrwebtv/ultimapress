@@ -25,7 +25,7 @@ Payload reference: `.claude/skills/payload/SKILL.md`, then `.claude/skills/paylo
 | `src/mcp/tools.ts` | Extra tools for connected Claude (writePost, writePage, addImage) and its instructions |
 | `src/endpoints/siteRefresh.ts` | Refreshes the public site after every change connected Claude makes (all collections and globals) |
 | `src/endpoints/claudeConnect.ts` | One-click connection from the dashboard |
-| `src/components/admin/Spine/` | The Spine: the admin menu (replaces Payload's Nav) |
+| `src/components/admin/Spine/` | The Spine: the admin menu (replaces Payload's Nav), drawn as a sidebar (`Sidebar.client.tsx`) that collapses to icons and keeps its scroll position between pages. `index.tsx` groups collections and globals into sections, `storeMenu.ts` lays out the Store |
 | `src/components/admin/BuildFeature/` | The "Build a feature" admin page (`/admin/build-a-feature`) |
 | `src/components/admin/SiteCode/` | The "Site code" admin page (`/admin/site-code`): download the code, upload a new version, go back |
 | `src/components/admin/VisualBuilder/` | The visual builder (`/admin/visual-builder?page=<id>`, button on every page): drag and drop on designed sections. Its styles are saved after `/* up-visual-builder */` in a section's CSS (`src/utilities/builderCss.ts`) |
@@ -47,6 +47,9 @@ Payload reference: `.claude/skills/payload/SKILL.md`, then `.claude/skills/paylo
 | `src/app/(frontend)/globals.css` | Theme tokens and the four templates (`html[data-template=...]`) |
 | `src/utilities/getSiteSettings.ts` | Read settings on the front end (cached, with safe defaults) |
 | `src/migrations/` | Database migrations. Run automatically when the production app starts |
+| `src/store/` | The online store (off by default, Site Settings > Features > Store). `plugin.ts` wraps `@payloadcms/plugin-ecommerce` (pinned 3.93.0) and adds the store's own collections, `settings.ts` (Store settings global), `endpoints/` (`/api/store/*`), `engine/` (pure maths: prices, tax, shipping, coupons, totals, unit-tested in `tests/int/store-engine.int.spec.ts`), `quote.ts` (basket totals), `orders.ts` (order hooks: stock, coupons, downloads, gift cards, points), `catalogue.ts` (product views and shop query), `front.ts` (shop page helpers) |
+| `src/store/enabled.ts` | The Store switch: `gateAccess`, `hiddenWhenStoreOff`, `storeOff(req)`, `requireStore()` in `front.ts` |
+| `src/components/Store/`, `src/app/(frontend)/{shop,product,cart,checkout,order,account,wishlist,compare}` | Shop front end. Admin screens in `src/components/admin/Store/` (variant generator, order actions, reports, import/export) |
 
 ## Rules that keep the site working
 
@@ -77,8 +80,8 @@ Payload reference: `.claude/skills/payload/SKILL.md`, then `.claude/skills/paylo
 8. Run `npx tsc --noEmit` before finishing. Keep the WordPress importer working if you
    touch Posts, Pages, Categories, Tags or Comments.
 9. **The Spine (admin menu) is driven by `admin.group`.** Give every collection and global
-   one of these groups: `'Write'` (content), `'Media'`, `'Design'` (look, menus), `'Grow'`
-   (visitors, forms, SEO), `'Build'` (Claude tools) or `'Settings'` (behind the gear). A new
+   one of these groups: `'Write'` (content), `'Store'` (shop, shown only while the Store is on), `'Media'`, `'Design'` (look, menus), `'Grow'`
+   (visitors, forms, SEO), `'Build'` (Claude tools) or `'Settings'` (last in the menu). A new
    feature's own collections go in `'Your features'` (any other group lands there too).
    Never add sidebar links by hand.
 
@@ -86,6 +89,30 @@ Payload reference: `.claude/skills/payload/SKILL.md`, then `.claude/skills/paylo
    the Claude app, add it to `mcpPlugin` in `src/plugins/index.ts` and to the operations in
    `src/endpoints/claudeConnect.ts`, then generate types and a migration. A new tool in
    `src/mcp/tools.ts` also needs switching on in `claudeConnect.ts`, plus types and a migration.
+
+## The online store
+
+The store is built in and **off by default**. Anything you add to it must keep the switch whole:
+
+- Store collections and globals go in `storeCollections` (`src/store/plugin.ts`) with
+  `admin.group: 'Store'`; the plugin hides them and locks their access while the store is off.
+- The Store menu is laid out by slug in `src/components/admin/Spine/storeMenu.ts` (sections
+  Sales, Catalogue, Marketing, Stock, Store records, Settings). Add a new
+  store collection or global there, or it will not appear in the menu.
+- Store endpoints start with `const off = await storeOff(req); if (off) return off`.
+- Shop pages call `requireStore()` first (404 when off). Anything shown around the site
+  (header, footer, sitemap) checks `settings.enableStore` and renders nothing when off.
+- Money: prices typed in the admin are in the store currency's normal units (19.99);
+  baskets, quotes and orders hold integer minor units (cents) of the order's currency.
+  Convert with `toMinor` / `toMajor` / `formatMoney` from `src/store/engine/money.ts`.
+- Stock only changes through `adjustStock` (`src/store/stock.ts`) so the stock history stays right.
+- Customers are their own auth collection (`customers`) and can never open the admin. Staff
+  checks must look at `user.collection === 'users'` (use `isStaff` / `isShopStaff`).
+- Customers have their own login cookie (`up-customer-token`, `src/store/customerAuth.ts`), so a
+  customer and an admin can be logged in at once in one browser. `req.user` is only ever an admin
+  user: get the shop customer with `currentCustomer(req)` (endpoints) or `currentShopCustomer()`
+  (pages). Customers log in only through `/api/store/account/*` and checkout; Payload's own
+  customer login routes are refused.
 
 ## Security (read before writing any feature)
 

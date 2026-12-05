@@ -343,7 +343,7 @@ export function SiteCodeClient() {
       )}
 
       {update?.current && !running && (
-        <section className={`up-build__card${update.available ? ' up-code__staged' : ''}`}>
+        <section className={`up-build__card up-code__update${update.available ? ' up-code__staged' : ''}`}>
           <h2>{update.available && update.target ? `UltimaPress ${update.target} is ready` : 'UltimaPress updates'}</h2>
           <p className="up-build__sub">
             Your site runs UltimaPress {update.current}.{' '}

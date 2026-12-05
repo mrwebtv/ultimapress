@@ -43,3 +43,10 @@ export const isAdminOrSelf: Access = ({ req: { user } }) => {
   }
   return false
 }
+
+/**
+ * Staff: a real account in Users (admin, editor or author). Shop customers log in
+ * with their own collection ("customers") and are never staff, so use this instead
+ * of a bare `req.user` check wherever only the site's own people are meant.
+ */
+export const isStaff = (user: MaybeUser): boolean => hasRole(user, 'admin', 'editor', 'author')

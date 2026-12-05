@@ -23,4 +23,6 @@ export async function register() {
   // Daily backups: checked every 10 minutes, first check 3 minutes after start.
   setTimeout(() => call('/api/up/backups/tick', 'POST'), 3 * 60_000).unref()
   setInterval(() => call('/api/up/backups/tick', 'POST'), 10 * 60_000).unref()
+  // Store (only does something while the Store switch is on): abandoned basket emails, unpaid orders.
+  setInterval(() => call('/api/store/cron', 'POST'), 10 * 60_000).unref()
 }

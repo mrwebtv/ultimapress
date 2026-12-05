@@ -55,10 +55,37 @@ const THEME_COOKIE = 'payload-theme'
 const EDITOR_COOKIE = 'up-editor'
 const PAGE_EDIT = /^\/admin\/collections\/pages\/([A-Za-z0-9_-]+)\/?$/
 const YEAR = 60 * 60 * 24 * 365
+/** Payload's login cookie (cookiePrefix "payload"), shared by admins and shop customers. */
+const LOGIN_COOKIE = 'payload-token'
+
+/**
+ * Which kind of account the login cookie belongs to ("users" or "customers"), read from the
+ * token's payload. Not verified: it is only used to decide to clear the cookie on log out,
+ * never to grant anything (Payload verifies the token on every request).
+ */
+function loginCollection(request: NextRequest): string | null {
+  const token = request.cookies.get(LOGIN_COOKIE)?.value
+  const part = token?.split('.')[1]
+  if (!part) return null
+  try {
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { collection?: unknown }
+    return typeof json.collection === 'string' ? json.collection : null
+  } catch {
+    return null
+  }
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
   if (pathname.startsWith('/admin')) {
+    // A shop customer opening /admin sees "Unauthorized"; its Log out button only knows how to
+    // log out admins, so it looped. Log the customer out here and go to the admin login page.
+    if (/^\/admin\/logout(-inactivity)?\/?$/.test(pathname) && loginCollection(request) === 'customers') {
+      const res = NextResponse.redirect(new URL('/admin/login', request.url), 303)
+      res.cookies.set(LOGIN_COOKIE, '', { path: '/', maxAge: 0, httpOnly: true, sameSite: 'lax' })
+      res.headers.set('Cache-Control', 'no-store')
+      return res
+    }
     const cookies: { name: string; value: string }[] = []
     // Dark mode is the default until the owner picks Bright in the menu.
     if (!request.cookies.has(THEME_COOKIE)) {

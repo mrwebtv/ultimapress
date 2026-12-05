@@ -15,6 +15,22 @@ import { beforeSyncWithSearch } from '@/search/beforeSync'
 
 import { Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
+import { storePlugin } from '@/store/plugin'
+import { storeEnabledNow } from '@/store/enabled'
+
+/** Store collections a connected AI can work on (store settings stay out: they hold payment keys). */
+export const STORE_MCP_COLLECTIONS = {
+  products: { enabled: true, description: 'Shop products (simple, variable, grouped, digital, bundle, external). Prices are in the store currency, e.g. 19.99.' },
+  variants: { enabled: true, description: 'Variations of variable products (own SKU, price, stock, photos).' },
+  'product-categories': { enabled: true, description: 'Shop categories and subcategories.' },
+  brands: { enabled: true, description: 'Product brands.' },
+  'product-tags': { enabled: true, description: 'Product tags.' },
+  coupons: { enabled: true, description: 'Discount coupons.' },
+  orders: { enabled: { find: true, update: true }, description: 'Shop orders. Change status to processing, shipped, completed or cancelled; add notes.' },
+  'product-reviews': { enabled: { find: true, update: true, delete: true }, description: 'Product reviews. Set approved to publish one.' },
+} as const
+
+const STORE_MCP_FIELDS = new Set(['products', 'variants', 'productCategories', 'brands', 'productTags', 'coupons', 'orders', 'productReviews'])
 
 const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
   return doc?.title || ''
@@ -27,6 +43,8 @@ const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
 }
 
 export const plugins: Plugin[] = [
+  // The online store (Site Settings > Features > Store). First, so the plugins below see its collections.
+  storePlugin,
   // Lets an AI client (Claude, ChatGPT...) work on the site's content and settings (Dashboard > Build with AI).
   // Each connection is an API key that acts as the user who created it, with that user's role.
   mcpPlugin({
@@ -51,6 +69,7 @@ export const plugins: Plugin[] = [
       redirects: { enabled: true, description: 'Redirects from old addresses to new ones.' },
       forms: { enabled: true, description: 'Forms built with the form builder.' },
       'form-submissions': { enabled: { find: true }, description: 'Entries sent through forms.' },
+      ...STORE_MCP_COLLECTIONS,
     },
     globals: {
       'site-settings': {
@@ -81,6 +100,12 @@ export const plugins: Plugin[] = [
     },
     overrideApiKeyCollection: (collection) => ({
       ...collection,
+      // The store's choices only show while the Store switch is on.
+      fields: collection.fields.map((f) => {
+        const inner = 'fields' in f && Array.isArray(f.fields) ? (f.fields[0] as { name?: string } | undefined) : undefined
+        if (f.type !== 'collapsible' || !inner?.name || !STORE_MCP_FIELDS.has(inner.name)) return f
+        return { ...f, admin: { ...f.admin, condition: () => storeEnabledNow() } } as typeof f
+      }),
       labels: { singular: 'AI connection', plural: 'AI connections' },
       admin: {
         ...collection.admin,
@@ -122,7 +147,7 @@ export const plugins: Plugin[] = [
     },
   }),
   nestedDocsPlugin({
-    collections: ['categories'],
+    collections: ['categories', 'product-categories'],
     generateURL: (docs) => docs.reduce((url, doc) => `${url}/${doc.slug}`, ''),
   }),
   seoPlugin({

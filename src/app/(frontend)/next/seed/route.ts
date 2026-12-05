@@ -1,3 +1,4 @@
+import { hasRole } from '@/access/roles'
 import { createLocalReq, getPayload } from 'payload'
 import { seed } from '@/endpoints/seed'
 import config from '@payload-config'
@@ -12,7 +13,7 @@ export async function POST(): Promise<Response> {
   // Authenticate by passing request headers
   const { user } = await payload.auth({ headers: requestHeaders })
 
-  if (!user) {
+  if (!user || !hasRole(user, 'admin')) {
     return new Response('Action forbidden.', { status: 403 })
   }
 

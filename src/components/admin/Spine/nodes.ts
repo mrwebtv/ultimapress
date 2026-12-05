@@ -1,15 +1,16 @@
 /**
- * The Spine: UltimaPress's admin menu.
+ * The Spine: UltimaPress's admin menu, drawn as the Sidebar (Sidebar.client.tsx).
  *
- * Every collection and global lands under one node, chosen by its `admin.group`:
- *   'Write' | 'Media' | 'Design' | 'Grow' | 'Build' | 'Settings'
+ * Every collection and global lands under one section, chosen by its `admin.group`:
+ *   'Write' | 'Store' | 'Media' | 'Design' | 'Grow' | 'Build' | 'Settings'
  * Any other group (or none) lands in "Your features", so new features built
- * with Claude always show up somewhere. Settings sit behind the gear at the bottom.
+ * with Claude always show up somewhere. Settings come last.
  */
-export type SpineNodeKey = 'dashboard' | 'write' | 'media' | 'design' | 'grow' | 'build' | 'yours' | 'settings'
+export type SpineNodeKey = 'dashboard' | 'write' | 'store' | 'media' | 'design' | 'grow' | 'build' | 'yours' | 'settings'
 
 export const SPINE_GROUPS: Record<string, SpineNodeKey> = {
   write: 'write',
+  store: 'store',
   media: 'media',
   design: 'design',
   grow: 'grow',
@@ -21,6 +22,8 @@ export const SPINE_GROUPS: Record<string, SpineNodeKey> = {
 export const SPINE_NODES: { key: SpineNodeKey; label: string; hint: string }[] = [
   { key: 'dashboard', label: 'Dashboard', hint: 'Home' },
   { key: 'write', label: 'Write', hint: 'Pages and posts' },
+  // Only shown while the Store switch (Site Settings > Features) is on.
+  { key: 'store', label: 'Store', hint: 'Products and orders' },
   { key: 'media', label: 'Media', hint: 'Images and files' },
   { key: 'design', label: 'Design', hint: 'Look and feel' },
   { key: 'grow', label: 'Grow', hint: 'Visitors and SEO' },
@@ -34,14 +37,18 @@ export type SpineRow = {
   href: string
   meta?: string
   external?: boolean
-  /** Live preview of the page on the website, or a draft notice. */
-  preview?: { url: string | null; title: string; status: 'live' | 'draft' }
 }
 
 export type SpineSection = {
   key: string
+  /** A heading shown above this section, starting a group of sections (Store: Catalogue, Marketing…). */
+  heading?: string
+  /** Part of a headed group: no divider line between it and the section above. */
+  grouped?: boolean
   title?: string
   href?: string
+  /** The title link opens in a new tab (e.g. View shop). */
+  external?: boolean
   count?: number
   meta?: string
   newHref?: string

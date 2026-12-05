@@ -4,6 +4,7 @@ import type { Component, Editor } from 'grapesjs'
 import postcss from 'postcss'
 import React, { useEffect, useRef, useState } from 'react'
 
+import { useConfirm } from '@/components/ConfirmDialog'
 import { joinBuilderCss, splitBuilderCss } from '@/utilities/builderCss'
 import { mapEmbedURL, toEmbedURL } from '@/utilities/embed'
 
@@ -96,6 +97,9 @@ export function VisualBuilder(props: Props) {
   const stylesRef = useRef<HTMLDivElement>(null)
   const traitsRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<Editor | null>(null)
+  const { confirm, ask, dialog } = useConfirm()
+  /** Set once the owner chose to leave without saving, so the browser does not ask again. */
+  const leavingRef = useRef(false)
   const layoutRef = useRef<Block[]>(layout)
   const sourceCss = useRef(new Map<string, string>())
   const instanceCss = useRef(new Map<string, string>())
@@ -670,8 +674,9 @@ img{max-width:100%}
   }, [chrome, versionDate])
 
   useEffect(() => {
+    // Closing the tab or reloading: only the browser's own warning can be shown here.
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (!dirty) return
+      if (!dirty || leavingRef.current) return
       e.preventDefault()
       e.returnValue = ''
     }
@@ -934,7 +939,12 @@ img{max-width:100%}
       setNotice({ text: 'This section is already synced: your changes update every page that uses it.' })
       return
     }
-    const name = window.prompt('Name this synced section', 'Shared section')?.trim()
+    const name = await ask({
+      title: 'Make this a synced section',
+      message: 'Use it on other pages; a change to it updates every page that uses it.',
+      input: { label: 'Name', defaultValue: 'Shared section', maxLength: 120 },
+      confirmLabel: 'Make synced section',
+    })
     if (!name) return
     const css = joinBuilderCss(baseCssOf(top), (collectRules(ed).get(top) || []).join('\n'))
     const res = await fetch('/api/synced-sections', {
@@ -990,7 +1000,12 @@ img{max-width:100%}
       setNotice({ text: 'Select something inside a section you designed, then save it as a template.', bad: true })
       return
     }
-    const name = window.prompt('Name this template', 'My section')?.trim()
+    const name = await ask({
+      title: 'Save as a template',
+      message: 'It appears under Templates, ready to add to any page.',
+      input: { label: 'Name', defaultValue: 'My section', maxLength: 120 },
+      confirmLabel: 'Save template',
+    })
     if (!name) return
 
     // Element styles are tied to this page; give them classes so each copy styles itself.
@@ -1059,14 +1074,31 @@ img{max-width:100%}
   const pageUrl = slug === 'home' ? '/' : `/${slug}`
   const back = chrome ? `${admin}/globals/${chrome}` : `${admin}/collections/pages/${pageId}?editor=classic`
   const tab = (on: boolean) => (on ? 'is-on' : '')
+  /** A link out of the builder: with unsaved changes, ask first (in the page, not the browser). */
+  const leaveTo = (href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!dirty || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    void confirm({
+      title: 'Leave without saving?',
+      message: 'Your changes since the last save will be lost.',
+      confirmLabel: 'Leave without saving',
+      cancelLabel: 'Stay',
+      tone: 'danger',
+    }).then((ok) => {
+      if (!ok) return
+      leavingRef.current = true
+      window.location.href = href
+    })
+  }
 
   return (
     <div className={`up-vb${preview ? ' is-preview' : ''}`}>
+      {dialog}
       <header className="up-vb__bar">
-        <a className="up-vb__back up-vb__home" href={admin} title="Back to the dashboard" aria-label="Back to the dashboard" onClick={(e) => { if (dirty && !window.confirm('Leave without saving your changes?')) e.preventDefault() }}>
+        <a className="up-vb__back up-vb__home" href={admin} title="Back to the dashboard" aria-label="Back to the dashboard" onClick={leaveTo(admin)}>
           ←
         </a>
-        <a className="up-vb__back" href={back} onClick={(e) => { if (dirty && !window.confirm('Leave without saving your changes?')) e.preventDefault() }}>
+        <a className="up-vb__back" href={back} onClick={leaveTo(back)}>
           {chrome ? 'Classic editor' : 'Switch to classic editor'}
         </a>
         <div className="up-vb__title">
@@ -1112,7 +1144,7 @@ img{max-width:100%}
               <li key={v.id}>
                 <a
                   href={`${admin}/visual-builder?page=${encodeURIComponent(pageId)}&version=${encodeURIComponent(v.id)}`}
-                  onClick={(e) => { if (dirty && !window.confirm('Leave without saving your changes?')) e.preventDefault() }}
+                  onClick={leaveTo(`${admin}/visual-builder?page=${encodeURIComponent(pageId)}&version=${encodeURIComponent(v.id)}`)}
                 >
                   {new Date(v.date).toLocaleString()}
                 </a>

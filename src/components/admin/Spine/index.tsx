@@ -2,14 +2,15 @@ import type { Payload, SanitizedPermissions, TypedUser, VisibleEntities } from '
 import { EntityType, groupNavItems } from '@payloadcms/ui/shared'
 import React from 'react'
 
+import { isStoreEnabled } from '@/store/enabled'
+
 import { SidebarClient } from './Sidebar.client'
-import { SpineClient } from './Spine.client'
+import { STORE_MENU, STORE_PAGES, inStoreMenu, isStoreEntity, type StorePage } from './storeMenu'
 import {
   SPINE_GROUPS,
   SPINE_NODES,
   type SpineNodeKey,
   type SpinePanel,
-  type SpineRow,
   type SpineSection,
 } from './nodes'
 
@@ -20,12 +21,6 @@ type Props = {
   i18n: any
   user?: TypedUser | null
   visibleEntities?: VisibleEntities
-}
-
-/** Collections whose newest documents are listed in the panel, with a live preview. */
-const PREVIEWABLE: Record<string, (slug: string) => string> = {
-  pages: (slug) => (slug === 'home' ? '/' : `/${slug}`),
-  posts: (slug) => `/posts/${slug}`,
 }
 
 const text = (value: unknown, fallback = ''): string => {
@@ -46,9 +41,10 @@ const safe = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
 }
 
 /**
- * The Spine (server part): works out which node every collection and global
- * belongs to, counts what needs attention, and fetches the newest pages and posts
- * for the hover previews. Replaces Payload's default menu (admin.components.Nav).
+ * The admin menu (server part): works out which section every collection and global
+ * belongs to and counts what needs attention, then draws the Sidebar.
+ * Replaces Payload's default menu (admin.components.Nav). The folder and the names
+ * keep the menu's old name, "the Spine".
  */
 export async function Spine(props: Props) {
   const { payload, permissions, i18n, user, visibleEntities } = props
@@ -78,14 +74,25 @@ export async function Spine(props: Props) {
 
   const reqUser = user ?? undefined
   const sectionJobs: Promise<void>[] = []
+  const storeOn = await safe(() => isStoreEnabled(payload), false)
+  // Store collections and globals are placed by storeMenu.ts (by slug), not by their group.
+  const storeSections = new Map<string, SpineSection>()
 
   for (const group of groups) {
     const nodeKey = SPINE_GROUPS[text(group.label).trim().toLowerCase()] ?? 'yours'
     const panel = panels.get(nodeKey)!
     for (const entity of group.entities) {
       const label = text(entity.label, entity.slug)
-      if (entity.type === EntityType.global) {
-        panel.sections.push({ key: `g-${entity.slug}`, title: label, href: `${admin}/globals/${entity.slug}`, rows: [] })
+      const isGlobal = entity.type === EntityType.global
+      const storeKey = isGlobal ? `global:${entity.slug}` : entity.slug
+      // Anything of the store's: placed by storeMenu.ts while the store is on, never shown while it is off.
+      // A store entity not in the menu (or added to the 'Store' group without a place) is left out.
+      const forStore = isStoreEntity(storeKey) || nodeKey === 'store'
+      if (forStore && (!storeOn || !inStoreMenu(storeKey))) continue
+      if (isGlobal) {
+        const section = { key: `g-${entity.slug}`, title: label, href: `${admin}/globals/${entity.slug}`, rows: [] }
+        if (forStore) storeSections.set(storeKey, section)
+        else panel.sections.push(section)
         continue
       }
       const slug = entity.slug
@@ -96,7 +103,8 @@ export async function Spine(props: Props) {
         newHref: permissions?.collections?.[slug]?.create ? `${admin}/collections/${slug}/create` : undefined,
         rows: [],
       }
-      panel.sections.push(section)
+      if (forStore) storeSections.set(storeKey, section)
+      else panel.sections.push(section)
       sectionJobs.push(
         (async () => {
           const res = await safe(
@@ -109,32 +117,6 @@ export async function Spine(props: Props) {
             { totalDocs: undefined as unknown as number },
           )
           section.count = res.totalDocs
-          const toPath = PREVIEWABLE[slug]
-          if (!toPath) return
-          const recent = await safe(
-            () =>
-              payload.find({
-                collection: slug as never,
-                limit: 4,
-                sort: '-updatedAt',
-                depth: 0,
-                draft: true,
-                user: reqUser,
-                overrideAccess: false,
-              }),
-            { docs: [] as unknown[] } as { docs: unknown[] },
-          )
-          section.rows = (recent.docs as Record<string, unknown>[]).map((doc): SpineRow => {
-            const title = text(doc.title, 'Untitled')
-            const live = doc._status !== 'draft' && typeof doc.slug === 'string'
-            return {
-              key: `${slug}-${doc.id}`,
-              label: title,
-              href: `${admin}/collections/${slug}/${doc.id}`,
-              meta: live ? 'Live' : 'Draft',
-              preview: { title, status: live ? 'live' : 'draft', url: live ? toPath(doc.slug as string) : null },
-            }
-          })
         })(),
       )
     }
@@ -215,6 +197,35 @@ export async function Spine(props: Props) {
         : []),
     ],
   })
+  // The Store node: only while the Store switch is on (its collections are hidden otherwise).
+  const store = panels.get('store')!
+  if (!storeOn) {
+    panels.delete('store')
+  } else {
+    const canStaff = u0.role === 'admin' || u0.role === 'editor'
+    const sectionFor = (item: string): SpineSection | undefined => {
+      if (item in STORE_PAGES) {
+        const page = STORE_PAGES[item as StorePage]
+        if (page.staff && !canStaff) return undefined
+        return { key: `store-${item}`, title: page.label, href: page.external ? page.path : `${admin}${page.path}`, external: page.external, rows: [] }
+      }
+      return storeSections.get(item)
+    }
+    // Sections in the order of storeMenu.ts; each heading goes on its first visible item.
+    const headed = (heading: string, items: string[]) =>
+      items
+        .map(sectionFor)
+        .filter((s): s is SpineSection => Boolean(s))
+        .map((s, i) => ({ ...s, heading: i === 0 ? heading : undefined, grouped: i > 0 }))
+    // (Counts were filled in above: every section job has finished by now.)
+    store.sections = STORE_MENU.flatMap((g) => headed(g.heading, g.items))
+    const toDo = canRead('orders')
+      ? await safe(() => payload.count({ collection: 'orders', where: { status: { equals: 'processing' } }, user: reqUser, overrideAccess: false }), { totalDocs: 0 })
+      : { totalDocs: 0 }
+    store.badge = toDo.totalDocs || undefined
+    for (const s of store.sections) if (s.key === 'c-orders' && toDo.totalDocs) s.meta = `${toDo.totalDocs} to send`
+  }
+
   const yours = panels.get('yours')!
   if (yours.sections.length) {
     yours.badge = yours.sections.length
@@ -226,7 +237,7 @@ export async function Spine(props: Props) {
     }
   }
 
-  const u = (user ?? {}) as { name?: string; email?: string; role?: string; menuStyle?: string }
+  const u = (user ?? {}) as { name?: string; email?: string; role?: string }
   const menuProps = {
     admin,
     panels: [...panels.values()],
@@ -237,8 +248,9 @@ export async function Spine(props: Props) {
       initial: (u.name || u.email || 'U').trim().charAt(0).toUpperCase(),
     },
   }
-  // Each person picks their menu under Account > Menu style.
-  return u.menuStyle === 'sidebar' ? <SidebarClient {...menuProps} /> : <SpineClient {...menuProps} />
+  // The Sidebar is the only admin menu. (An older "menuStyle" choice, if a database still has
+  // one, is ignored: everyone gets the Sidebar.)
+  return <SidebarClient {...menuProps} />
 }
 
 export default Spine

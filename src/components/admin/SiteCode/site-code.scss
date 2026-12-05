@@ -150,7 +150,9 @@
   }
   &__job,
   &__result,
+  &__update,
   &__staged {
+    /* The same 20px gap as between the step cards below. */
     margin-bottom: 20px;
   }
   &__staged,

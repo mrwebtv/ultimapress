@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
+import { useSecureCookies } from '../../utilities/secureCookies'
 import { isAdmin, isAdminFieldLevel, isAdminOrSelf } from '../../access/roles'
 import { noLoginAfterReset, requireTwoFactor } from '../../security/twoFactor'
 
@@ -27,6 +28,8 @@ export const Users: CollectionConfig = {
     // Five wrong passwords lock the account for 15 minutes.
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,
+    // The login cookie is sent over HTTPS only once the site has its domain (src/utilities/secureCookies.ts).
+    cookies: { sameSite: 'Lax', secure: useSecureCookies() },
   },
   fields: [
     {
@@ -62,21 +65,6 @@ export const Users: CollectionConfig = {
     {
       name: 'bio',
       type: 'textarea',
-    },
-    {
-      name: 'menuStyle',
-      label: 'Menu style',
-      type: 'select',
-      defaultValue: 'spine',
-      options: [
-        { label: 'Spine', value: 'spine' },
-        { label: 'Sidebar', value: 'sidebar' },
-      ],
-      admin: {
-        position: 'sidebar',
-        isClearable: false,
-        description: 'How your admin menu looks. Spine is the line with a point per section; Sidebar is the classic list down the left.',
-      },
     },
     // Two-factor login: changed only through /api/up/2fa/*, never through a normal save.
     {

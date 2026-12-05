@@ -18,6 +18,7 @@ export const defaultSiteSettings: Partial<SiteSetting> = {
   enableSearch: true,
   enableRSS: true,
   enableThemeSwitcher: false,
+  enableStore: false,
   maintenanceMode: false,
   businessType: 'Organization',
   enableLlmsTxt: true,

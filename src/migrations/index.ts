@@ -8,6 +8,9 @@ import * as migration_20261114_162748_menu_style from './20261114_162748_menu_st
 import * as migration_20261114_185025_section_templates from './20261114_185025_section_templates';
 import * as migration_20261114_193813_builder_widgets from './20261114_193813_builder_widgets';
 import * as migration_20261114_211632_base_features from './20261114_211632_base_features';
+import * as migration_20261204_222909_store from './20261204_222909_store';
+import * as migration_20261204_234118_remove_menu_style from './20261204_234118_remove_menu_style';
+import * as migration_20261205_001116_delivery_vat from './20261205_001116_delivery_vat';
 
 export const migrations = [
   {
@@ -58,6 +61,21 @@ export const migrations = [
   {
     up: migration_20261114_211632_base_features.up,
     down: migration_20261114_211632_base_features.down,
-    name: '20261114_211632_base_features'
+    name: '20261114_211632_base_features',
+  },
+  {
+    up: migration_20261204_222909_store.up,
+    down: migration_20261204_222909_store.down,
+    name: '20261204_222909_store',
+  },
+  {
+    up: migration_20261204_234118_remove_menu_style.up,
+    down: migration_20261204_234118_remove_menu_style.down,
+    name: '20261204_234118_remove_menu_style',
+  },
+  {
+    up: migration_20261205_001116_delivery_vat.up,
+    down: migration_20261205_001116_delivery_vat.down,
+    name: '20261205_001116_delivery_vat'
   },
 ];

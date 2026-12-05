@@ -1,4 +1,5 @@
 import type { CollectionConfig, Config, GlobalConfig, PayloadRequest, Plugin } from 'payload'
+import { clientIp } from '@/utilities/clientIp'
 
 /**
  * The activity log: adds hooks to every collection and global so each change is
@@ -18,6 +19,13 @@ const SKIP = new Set([
   'payload-jobs',
   'payload-folders',
   'form-submissions',
+  // Shop: customers log in on the website, and carts, stock history and reward points change on every visit.
+  'customers',
+  'carts',
+  'stock-movements',
+  'reward-transactions',
+  'customer-uploads',
+  'transactions',
   'comments',
 ])
 
@@ -99,8 +107,7 @@ const label = (c: CollectionConfig | GlobalConfig, collection = false) => {
   return collection ? words.replace(/ies$/, 'y').replace(/s$/, '') : words
 }
 
-const ipOf = (req: PayloadRequest) =>
-  req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || ''
+const ipOf = (req: PayloadRequest) => (req.headers ? clientIp(req) : '')
 
 export const activityLogPlugin: Plugin = (config: Config): Config => {
   const collections = (config.collections || []).map((c) => {
@@ -110,7 +117,7 @@ export const activityLogPlugin: Plugin = (config: Config): Config => {
     hooks.afterChange = [
       ...(hooks.afterChange || []),
       async ({ doc, previousDoc, operation, req, context }) => {
-        if (context?.activityLog === false || !req.user) return doc
+        if (context?.activityLog === false || !req.user || (req.user as { collection?: string }).collection !== 'users') return doc
         const title = titleOf(doc, String(doc.id))
         const published = doc._status === 'published' && previousDoc?._status !== 'published'
         const action: Action = context?.activityAction
@@ -130,7 +137,7 @@ export const activityLogPlugin: Plugin = (config: Config): Config => {
     hooks.afterDelete = [
       ...(hooks.afterDelete || []),
       async ({ doc, req, context }) => {
-        if (context?.activityLog === false || !req.user) return doc
+        if (context?.activityLog === false || !req.user || (req.user as { collection?: string }).collection !== 'users') return doc
         await record(req, { summary: `Deleted ${area.toLowerCase()} "${titleOf(doc, String(doc.id))}"`, action: 'deleted', area, docId: String(doc.id) })
         return doc
       },
@@ -156,7 +163,7 @@ export const activityLogPlugin: Plugin = (config: Config): Config => {
         afterChange: [
           ...(g.hooks?.afterChange || []),
           async ({ doc, req, context }: { doc: Record<string, unknown>; req: PayloadRequest; context: Record<string, unknown> }) => {
-            if (context?.activityLog === false || !req.user) return doc
+            if (context?.activityLog === false || !req.user || (req.user as { collection?: string }).collection !== 'users') return doc
             await record(req, { summary: `Changed ${area}`, action: 'updated', area, docId: g.slug })
             return doc
           },

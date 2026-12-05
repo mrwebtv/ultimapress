@@ -64,6 +64,7 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     users: UserAuthOperations;
+    customers: CustomerAuthOperations;
     'payload-mcp-api-keys': PayloadMcpApiKeyAuthOperations;
   };
   blocks: {};
@@ -81,6 +82,37 @@ export interface Config {
     'not-found-log': NotFoundLog;
     'activity-log': ActivityLog;
     'email-log': EmailLog;
+    customers: Customer;
+    'product-categories': ProductCategory;
+    brands: Brand;
+    'product-tags': ProductTag;
+    'spec-groups': SpecGroup;
+    'spec-attributes': SpecAttribute;
+    'customer-groups': CustomerGroup;
+    'tax-classes': TaxClass;
+    'tax-rates': TaxRate;
+    'product-files': ProductFile;
+    'customer-uploads': CustomerUpload;
+    'store-emails': StoreEmail;
+    'order-statuses': OrderStatus;
+    coupons: Coupon;
+    'gift-cards': GiftCard;
+    'reward-transactions': RewardTransaction;
+    'shipping-zones': ShippingZone;
+    'product-reviews': ProductReview;
+    'stock-movements': StockMovement;
+    suppliers: Supplier;
+    'purchase-orders': PurchaseOrder;
+    'return-requests': ReturnRequest;
+    'download-grants': DownloadGrant;
+    addresses: Address;
+    variants: Variant;
+    variantTypes: VariantType;
+    variantOptions: VariantOption;
+    products: Product;
+    carts: Cart;
+    orders: Order;
+    transactions: Transaction;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -94,6 +126,16 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    customers: {
+      addresses: 'addresses';
+      orders: 'orders';
+    };
+    variantTypes: {
+      options: 'variantOptions';
+    };
+    products: {
+      variants: 'variants';
+    };
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media';
     };
@@ -112,6 +154,37 @@ export interface Config {
     'not-found-log': NotFoundLogSelect<false> | NotFoundLogSelect<true>;
     'activity-log': ActivityLogSelect<false> | ActivityLogSelect<true>;
     'email-log': EmailLogSelect<false> | EmailLogSelect<true>;
+    customers: CustomersSelect<false> | CustomersSelect<true>;
+    'product-categories': ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
+    brands: BrandsSelect<false> | BrandsSelect<true>;
+    'product-tags': ProductTagsSelect<false> | ProductTagsSelect<true>;
+    'spec-groups': SpecGroupsSelect<false> | SpecGroupsSelect<true>;
+    'spec-attributes': SpecAttributesSelect<false> | SpecAttributesSelect<true>;
+    'customer-groups': CustomerGroupsSelect<false> | CustomerGroupsSelect<true>;
+    'tax-classes': TaxClassesSelect<false> | TaxClassesSelect<true>;
+    'tax-rates': TaxRatesSelect<false> | TaxRatesSelect<true>;
+    'product-files': ProductFilesSelect<false> | ProductFilesSelect<true>;
+    'customer-uploads': CustomerUploadsSelect<false> | CustomerUploadsSelect<true>;
+    'store-emails': StoreEmailsSelect<false> | StoreEmailsSelect<true>;
+    'order-statuses': OrderStatusesSelect<false> | OrderStatusesSelect<true>;
+    coupons: CouponsSelect<false> | CouponsSelect<true>;
+    'gift-cards': GiftCardsSelect<false> | GiftCardsSelect<true>;
+    'reward-transactions': RewardTransactionsSelect<false> | RewardTransactionsSelect<true>;
+    'shipping-zones': ShippingZonesSelect<false> | ShippingZonesSelect<true>;
+    'product-reviews': ProductReviewsSelect<false> | ProductReviewsSelect<true>;
+    'stock-movements': StockMovementsSelect<false> | StockMovementsSelect<true>;
+    suppliers: SuppliersSelect<false> | SuppliersSelect<true>;
+    'purchase-orders': PurchaseOrdersSelect<false> | PurchaseOrdersSelect<true>;
+    'return-requests': ReturnRequestsSelect<false> | ReturnRequestsSelect<true>;
+    'download-grants': DownloadGrantsSelect<false> | DownloadGrantsSelect<true>;
+    addresses: AddressesSelect<false> | AddressesSelect<true>;
+    variants: VariantsSelect<false> | VariantsSelect<true>;
+    variantTypes: VariantTypesSelect<false> | VariantTypesSelect<true>;
+    variantOptions: VariantOptionsSelect<false> | VariantOptionsSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    carts: CartsSelect<false> | CartsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    transactions: TransactionsSelect<false> | TransactionsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -133,18 +206,20 @@ export interface Config {
     header: Header;
     footer: Footer;
     'private-settings': PrivateSetting;
+    'store-settings': StoreSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'private-settings': PrivateSettingsSelect<false> | PrivateSettingsSelect<true>;
+    'store-settings': StoreSettingsSelect<false> | StoreSettingsSelect<true>;
   };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User | PayloadMcpApiKey;
+  user: User | Customer | PayloadMcpApiKey;
   jobs: {
     tasks: {
       schedulePublish: TaskSchedulePublish;
@@ -155,8 +230,42 @@ export interface Config {
     };
     workflows: unknown;
   };
+  /**
+   * Generated by the Payload Ecommerce plugin
+   */
+  ecommerce: {
+    collections: {
+      addresses: Address;
+      carts: Cart;
+      customers: Customer;
+      orders: Order;
+      products: Product;
+      transactions: Transaction;
+      variantOptions: VariantOption;
+      variants: Variant;
+      variantTypes: VariantType;
+    };
+  };
 }
 export interface UserAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
+  };
+}
+export interface CustomerAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -549,10 +658,6 @@ export interface User {
   role: 'admin' | 'editor' | 'author';
   photo?: (number | null) | Media;
   bio?: string | null;
-  /**
-   * How your admin menu looks. Spine is the line with a point per section; Sidebar is the classic list down the left.
-   */
-  menuStyle?: ('spine' | 'sidebar') | null;
   twoFactorEnabled?: boolean | null;
   twoFactorSecret?: string | null;
   twoFactorPending?: string | null;
@@ -1263,6 +1368,1868 @@ export interface EmailLog {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers".
+ */
+export interface Customer {
+  id: number;
+  name?: string | null;
+  phone?: string | null;
+  group?: (number | null) | CustomerGroup;
+  /**
+   * Change points under Store > Reward points.
+   */
+  rewardPoints?: number | null;
+  acceptsMarketing?: boolean | null;
+  wishlist?: (number | Product)[] | null;
+  addresses?: {
+    docs?: (number | Address)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'customers';
+}
+/**
+ * For example Wholesale. Give a group its own prices on each product, or a discount on everything.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-groups".
+ */
+export interface CustomerGroup {
+  id: number;
+  title: string;
+  /**
+   * Used where a product has no price of its own for this group.
+   */
+  discountPercent?: number | null;
+  /**
+   * For example businesses buying with a VAT number in another EU country.
+   */
+  taxExempt?: boolean | null;
+  /**
+   * Optional. In the store currency.
+   */
+  minimumOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  title: string;
+  productType: 'simple' | 'variable' | 'grouped' | 'digital' | 'bundle' | 'external';
+  /**
+   * Shown next to the photos and in the shop.
+   */
+  shortDescription?: string | null;
+  /**
+   * The first photo is the main one.
+   */
+  gallery?: (number | Media)[] | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * In your store currency, e.g. 19.99.
+   */
+  price?: number | null;
+  /**
+   * Optional.
+   */
+  salePrice?: number | null;
+  saleStart?: string | null;
+  saleEnd?: string | null;
+  /**
+   * The key of a tax class (Store > Tax classes), e.g. standard or reduced.
+   */
+  taxClass?: string | null;
+  externalUrl?: string | null;
+  externalButtonText?: string | null;
+  /**
+   * Customers choose how many of each to buy.
+   */
+  groupedProducts?: (number | Product)[] | null;
+  /**
+   * Sold together for the price above. Stock comes from each product.
+   */
+  bundleItems?:
+    | {
+        product: number | Product;
+        variant?: (number | null) | Variant;
+        quantity: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * When paid, a gift card for the price is created and emailed to the customer (or the recipient they enter).
+   */
+  isGiftCard?: boolean | null;
+  enableVariants?: boolean | null;
+  variantTypes?: (number | VariantType)[] | null;
+  variants?: {
+    docs?: (number | Variant)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  sku?: string | null;
+  barcode?: string | null;
+  manageStock?: boolean | null;
+  backorders?: ('no' | 'notify' | 'yes') | null;
+  /**
+   * Empty uses the store default.
+   */
+  lowStockThreshold?: number | null;
+  /**
+   * In the store weight unit.
+   */
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  /**
+   * For variable products, stock is set on each variation.
+   */
+  inventory?: number | null;
+  minQty?: number | null;
+  maxQty?: number | null;
+  /**
+   * Used when you create purchase orders.
+   */
+  supplier?: (number | null) | Supplier;
+  /**
+   * What you pay for one. Used for the stock value report.
+   */
+  costPrice?: number | null;
+  customOptions?:
+    | {
+        label: string;
+        type: 'text' | 'textarea' | 'select' | 'checkbox' | 'date' | 'file';
+        extraPrice?: number | null;
+        required?: boolean | null;
+        maxLength?: number | null;
+        choices?:
+          | {
+              label: string;
+              extraPrice?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * e.g. 10% off when buying 10 or more.
+   */
+  tierPrices?:
+    | {
+        minQty: number;
+        type: 'percent' | 'fixed';
+        value: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * e.g. a wholesale price. Customers in the group pay this instead of the regular price.
+   */
+  groupPrices?:
+    | {
+        group: number | CustomerGroup;
+        price: number;
+        id?: string | null;
+      }[]
+    | null;
+  downloads?:
+    | {
+        name: string;
+        file: number | ProductFile;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Empty = unlimited.
+   */
+  downloadLimit?: number | null;
+  /**
+   * Empty = never.
+   */
+  downloadExpiryDays?: number | null;
+  /**
+   * Empty: products from the same category are shown.
+   */
+  relatedProducts?: (number | Product)[] | null;
+  /**
+   * Better or pricier alternatives, shown on the product page.
+   */
+  upsells?: (number | Product)[] | null;
+  /**
+   * Shown in the basket.
+   */
+  crossSells?: (number | Product)[] | null;
+  specs?:
+    | {
+        attribute: number | SpecAttribute;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+    /**
+     * The search phrase this page should rank for. The check below uses it.
+     */
+    focusKeyword?: string | null;
+    /**
+     * For Facebook, LinkedIn, X and WhatsApp. Leave empty to use the SEO title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Leave empty to use the meta description.
+     */
+    ogDescription?: string | null;
+    /**
+     * Only if this content also lives at another address. Leave empty in most cases.
+     */
+    canonicalURL?: string | null;
+    /**
+     * Search engines will not list this page, and it leaves the sitemap and llms.txt.
+     */
+    noindex?: boolean | null;
+  };
+  categories?: (number | ProductCategory)[] | null;
+  brand?: (number | null) | Brand;
+  tags?: (number | ProductTag)[] | null;
+  featured?: boolean | null;
+  publishedAt?: string | null;
+  adminNotes?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  priceFrom?: number | null;
+  priceTo?: number | null;
+  inStock?: boolean | null;
+  filterOptions?: (number | VariantOption)[] | null;
+  ratingAverage?: number | null;
+  ratingCount?: number | null;
+  totalSales?: number | null;
+  searchText?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Variations are made and edited from their product (Variations tab).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variants".
+ */
+export interface Variant {
+  id: number;
+  /**
+   * Used for administrative purposes, not shown to customers. This is populated by default.
+   */
+  title?: string | null;
+  product: number | Product;
+  options: (number | VariantOption)[];
+  enabled?: boolean | null;
+  /**
+   * Empty uses the product price.
+   */
+  price?: number | null;
+  /**
+   * Optional.
+   */
+  salePrice?: number | null;
+  saleStart?: string | null;
+  saleEnd?: string | null;
+  sku?: string | null;
+  barcode?: string | null;
+  manageStock?: boolean | null;
+  backorders?: ('no' | 'notify' | 'yes') | null;
+  /**
+   * Empty uses the store default.
+   */
+  lowStockThreshold?: number | null;
+  /**
+   * In the store weight unit.
+   */
+  weight?: number | null;
+  length?: number | null;
+  width?: number | null;
+  height?: number | null;
+  /**
+   * Can go below zero with backorders.
+   */
+  inventory?: number | null;
+  /**
+   * Shown when a customer picks this variation.
+   */
+  images?: (number | Media)[] | null;
+  costPrice?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variantOptions".
+ */
+export interface VariantOption {
+  id: number;
+  _variantOptions_options_order?: string | null;
+  variantType: number | VariantType;
+  label: string;
+  /**
+   * A short code, e.g. xl or navy.
+   */
+  value: string;
+  /**
+   * For colour swatches, e.g. #1E3A8A.
+   */
+  swatch?: string | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * Size, colour, material or anything else. Add the values below, then use the attribute on variable products.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variantTypes".
+ */
+export interface VariantType {
+  id: number;
+  label: string;
+  /**
+   * A short code, e.g. size or colour.
+   */
+  name: string;
+  options?: {
+    docs?: (number | VariantOption)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  display?: ('buttons' | 'swatches' | 'dropdown') | null;
+  filterable?: boolean | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suppliers".
+ */
+export interface Supplier {
+  id: number;
+  name: string;
+  contactName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  leadTimeDays?: number | null;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Files for digital products. Only customers who bought them can download them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-files".
+ */
+export interface ProductFile {
+  id: number;
+  title?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spec-attributes".
+ */
+export interface SpecAttribute {
+  id: number;
+  title: string;
+  /**
+   * Pick a group, or add one with the + button (e.g. Dimensions, Technical).
+   */
+  group: number | SpecGroup;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Groups for the specification table on product pages, e.g. "Dimensions" or "Technical". Opened from Store > Specifications.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spec-groups".
+ */
+export interface SpecGroup {
+  id: number;
+  title: string;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-categories".
+ */
+export interface ProductCategory {
+  id: number;
+  title: string;
+  description?: string | null;
+  image?: (number | null) | Media;
+  /**
+   * Lower numbers come first.
+   */
+  order?: number | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+    /**
+     * The search phrase this page should rank for. The check below uses it.
+     */
+    focusKeyword?: string | null;
+    /**
+     * For Facebook, LinkedIn, X and WhatsApp. Leave empty to use the SEO title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Leave empty to use the meta description.
+     */
+    ogDescription?: string | null;
+    /**
+     * Only if this content also lives at another address. Leave empty in most cases.
+     */
+    canonicalURL?: string | null;
+    /**
+     * Search engines will not list this page, and it leaves the sitemap and llms.txt.
+     */
+    noindex?: boolean | null;
+  };
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  parent?: (number | null) | ProductCategory;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | ProductCategory;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands".
+ */
+export interface Brand {
+  id: number;
+  title: string;
+  logo?: (number | null) | Media;
+  description?: string | null;
+  website?: string | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+    /**
+     * The search phrase this page should rank for. The check below uses it.
+     */
+    focusKeyword?: string | null;
+    /**
+     * For Facebook, LinkedIn, X and WhatsApp. Leave empty to use the SEO title.
+     */
+    ogTitle?: string | null;
+    /**
+     * Leave empty to use the meta description.
+     */
+    ogDescription?: string | null;
+    /**
+     * Only if this content also lives at another address. Leave empty in most cases.
+     */
+    canonicalURL?: string | null;
+    /**
+     * Search engines will not list this page, and it leaves the sitemap and llms.txt.
+     */
+    noindex?: boolean | null;
+  };
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-tags".
+ */
+export interface ProductTag {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "addresses".
+ */
+export interface Address {
+  id: number;
+  customer?: (number | null) | Customer;
+  title?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  company?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country:
+    | 'AF'
+    | 'AX'
+    | 'AL'
+    | 'DZ'
+    | 'AS'
+    | 'AD'
+    | 'AO'
+    | 'AI'
+    | 'AG'
+    | 'AR'
+    | 'AM'
+    | 'AW'
+    | 'AU'
+    | 'AT'
+    | 'AZ'
+    | 'BS'
+    | 'BH'
+    | 'BD'
+    | 'BB'
+    | 'BY'
+    | 'BE'
+    | 'BZ'
+    | 'BJ'
+    | 'BM'
+    | 'BT'
+    | 'BO'
+    | 'BA'
+    | 'BW'
+    | 'BR'
+    | 'IO'
+    | 'VG'
+    | 'BN'
+    | 'BG'
+    | 'BF'
+    | 'BI'
+    | 'KH'
+    | 'CM'
+    | 'CA'
+    | 'CV'
+    | 'BQ'
+    | 'KY'
+    | 'CF'
+    | 'TD'
+    | 'CL'
+    | 'CN'
+    | 'CX'
+    | 'CC'
+    | 'CO'
+    | 'KM'
+    | 'CG'
+    | 'CD'
+    | 'CK'
+    | 'CR'
+    | 'CI'
+    | 'HR'
+    | 'CU'
+    | 'CW'
+    | 'CY'
+    | 'CZ'
+    | 'DK'
+    | 'DJ'
+    | 'DM'
+    | 'DO'
+    | 'EC'
+    | 'EG'
+    | 'SV'
+    | 'GQ'
+    | 'ER'
+    | 'EE'
+    | 'SZ'
+    | 'ET'
+    | 'FK'
+    | 'FO'
+    | 'FJ'
+    | 'FI'
+    | 'FR'
+    | 'GF'
+    | 'PF'
+    | 'GA'
+    | 'GM'
+    | 'GE'
+    | 'DE'
+    | 'GH'
+    | 'GI'
+    | 'GR'
+    | 'GL'
+    | 'GD'
+    | 'GP'
+    | 'GU'
+    | 'GT'
+    | 'GG'
+    | 'GN'
+    | 'GW'
+    | 'GY'
+    | 'HT'
+    | 'HN'
+    | 'HK'
+    | 'HU'
+    | 'IS'
+    | 'IN'
+    | 'ID'
+    | 'IR'
+    | 'IQ'
+    | 'IE'
+    | 'IM'
+    | 'IL'
+    | 'IT'
+    | 'JM'
+    | 'JP'
+    | 'JE'
+    | 'JO'
+    | 'KZ'
+    | 'KE'
+    | 'KI'
+    | 'XK'
+    | 'KW'
+    | 'KG'
+    | 'LA'
+    | 'LV'
+    | 'LB'
+    | 'LS'
+    | 'LR'
+    | 'LY'
+    | 'LI'
+    | 'LT'
+    | 'LU'
+    | 'MO'
+    | 'MG'
+    | 'MW'
+    | 'MY'
+    | 'MV'
+    | 'ML'
+    | 'MT'
+    | 'MH'
+    | 'MQ'
+    | 'MR'
+    | 'MU'
+    | 'YT'
+    | 'MX'
+    | 'FM'
+    | 'MD'
+    | 'MC'
+    | 'MN'
+    | 'ME'
+    | 'MS'
+    | 'MA'
+    | 'MZ'
+    | 'MM'
+    | 'NA'
+    | 'NR'
+    | 'NP'
+    | 'NL'
+    | 'NC'
+    | 'NZ'
+    | 'NI'
+    | 'NE'
+    | 'NG'
+    | 'NU'
+    | 'NF'
+    | 'KP'
+    | 'MK'
+    | 'MP'
+    | 'NO'
+    | 'OM'
+    | 'PK'
+    | 'PW'
+    | 'PS'
+    | 'PA'
+    | 'PG'
+    | 'PY'
+    | 'PE'
+    | 'PH'
+    | 'PN'
+    | 'PL'
+    | 'PT'
+    | 'PR'
+    | 'QA'
+    | 'RE'
+    | 'RO'
+    | 'RU'
+    | 'RW'
+    | 'WS'
+    | 'SM'
+    | 'ST'
+    | 'SA'
+    | 'SN'
+    | 'RS'
+    | 'SC'
+    | 'SL'
+    | 'SG'
+    | 'SX'
+    | 'SK'
+    | 'SI'
+    | 'SB'
+    | 'SO'
+    | 'ZA'
+    | 'KR'
+    | 'SS'
+    | 'ES'
+    | 'LK'
+    | 'BL'
+    | 'SH'
+    | 'KN'
+    | 'LC'
+    | 'MF'
+    | 'PM'
+    | 'VC'
+    | 'SD'
+    | 'SR'
+    | 'SE'
+    | 'CH'
+    | 'SY'
+    | 'TW'
+    | 'TJ'
+    | 'TZ'
+    | 'TH'
+    | 'TL'
+    | 'TG'
+    | 'TK'
+    | 'TO'
+    | 'TT'
+    | 'TN'
+    | 'TR'
+    | 'TM'
+    | 'TC'
+    | 'TV'
+    | 'VI'
+    | 'UG'
+    | 'UA'
+    | 'AE'
+    | 'GB'
+    | 'US'
+    | 'UY'
+    | 'UZ'
+    | 'VU'
+    | 'VA'
+    | 'VE'
+    | 'VN'
+    | 'WF'
+    | 'EH'
+    | 'YE'
+    | 'ZM'
+    | 'ZW';
+  phone?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  orderNumber?: string | null;
+  status: 'pending' | 'on_hold' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'refunded' | 'failed';
+  /**
+   * Optional. Overrides the status above with one of yours.
+   */
+  customStatus?: (number | null) | OrderStatus;
+  /**
+   * For orders made by hand: add the items, tick this and save.
+   */
+  recalculate?: boolean | null;
+  items?:
+    | {
+        title?: string | null;
+        product?: (number | null) | Product;
+        variant?: (number | null) | Variant;
+        sku?: string | null;
+        quantity: number;
+        unitPrice?: number | null;
+        discount?: number | null;
+        tax?: number | null;
+        total?: number | null;
+        options?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        taxClass?: string | null;
+        shippable?: boolean | null;
+        refundedQty?: number | null;
+        giftCard?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  coupons?:
+    | {
+        code?: string | null;
+        amount?: number | null;
+        coupon?: (number | null) | Coupon;
+        id?: string | null;
+      }[]
+    | null;
+  giftCards?:
+    | {
+        code?: string | null;
+        amount?: number | null;
+        card?: (number | null) | GiftCard;
+        id?: string | null;
+      }[]
+    | null;
+  taxLines?:
+    | {
+        name?: string | null;
+        rate?: number | null;
+        amount?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  subtotal?: number | null;
+  discountTotal?: number | null;
+  shippingTotal?: number | null;
+  taxTotal?: number | null;
+  /**
+   * Part of the tax above.
+   */
+  shippingTax?: number | null;
+  giftCardTotal?: number | null;
+  pointsTotal?: number | null;
+  feeTotal?: number | null;
+  refundedTotal?: number | null;
+  pricesIncludeTax?: boolean | null;
+  customerNote?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  billingAddress?: {
+    title?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    phone?: string | null;
+  };
+  shippingAddress?: {
+    title?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    phone?: string | null;
+  };
+  shippingMethod?: {
+    title?: string | null;
+    type?: string | null;
+    id?: string | null;
+    pickupAddress?: string | null;
+  };
+  paymentMethod?: ('stripe' | 'paypal' | 'bank' | 'cod' | 'free' | 'manual') | null;
+  paymentStatus?: ('unpaid' | 'paid' | 'partially_refunded' | 'refunded') | null;
+  paidAt?: string | null;
+  /**
+   * Stripe or PayPal payment ID.
+   */
+  paymentReference?: string | null;
+  paymentSession?: string | null;
+  /**
+   * Store currency → order currency.
+   */
+  exchangeRate?: number | null;
+  pointsUsed?: number | null;
+  pointsEarned?: number | null;
+  transactions?: (number | Transaction)[] | null;
+  /**
+   * Use the Refund button at the top to refund.
+   */
+  refunds?:
+    | {
+        amount?: number | null;
+        date?: string | null;
+        restocked?: boolean | null;
+        reason?: string | null;
+        items?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        gatewayId?: string | null;
+        by?: (number | null) | User;
+        id?: string | null;
+      }[]
+    | null;
+  trackingCarrier?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  notes?:
+    | {
+        note: string;
+        customerVisible?: boolean | null;
+        date?: string | null;
+        author?: string | null;
+        sent?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  customer?: (number | null) | Customer;
+  customerEmail?: string | null;
+  amount?: number | null;
+  currency?:
+    | (
+        | 'EUR'
+        | 'USD'
+        | 'GBP'
+        | 'CAD'
+        | 'AUD'
+        | 'NZD'
+        | 'CHF'
+        | 'SEK'
+        | 'NOK'
+        | 'DKK'
+        | 'PLN'
+        | 'CZK'
+        | 'HUF'
+        | 'RON'
+        | 'JPY'
+        | 'CNY'
+        | 'INR'
+        | 'SGD'
+        | 'HKD'
+        | 'ZAR'
+        | 'BRL'
+        | 'MXN'
+        | 'AED'
+      )
+    | null;
+  /**
+   * For orders made by hand.
+   */
+  emailCustomer?: boolean | null;
+  invoiceNumber?: string | null;
+  invoiceDate?: string | null;
+  createdVia?: ('checkout' | 'admin' | 'import') | null;
+  stockReduced?: boolean | null;
+  couponsCounted?: boolean | null;
+  pointsAwarded?: boolean | null;
+  downloadsGranted?: boolean | null;
+  giftCardsIssued?: boolean | null;
+  salesCounted?: boolean | null;
+  balancesReturned?: boolean | null;
+  accessToken?: string | null;
+  abandonedCart?: (number | null) | Cart;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Your own statuses, shown to customers instead of the built-in one they behave like.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-statuses".
+ */
+export interface OrderStatus {
+  id: number;
+  title: string;
+  /**
+   * What the store does with orders in this status (stock, emails, reports).
+   */
+  behavesLike: 'pending' | 'on_hold' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'refunded' | 'failed';
+  color?: string | null;
+  notifyCustomer?: boolean | null;
+  message?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coupons".
+ */
+export interface Coupon {
+  id: number;
+  code: string;
+  type: 'percent' | 'fixed_cart' | 'fixed_product' | 'free_shipping';
+  enabled?: boolean | null;
+  /**
+   * % or an amount in the store currency.
+   */
+  amount?: number | null;
+  freeShipping?: boolean | null;
+  /**
+   * Only for you.
+   */
+  description?: string | null;
+  minSpend?: number | null;
+  maxSpend?: number | null;
+  products?: (number | Product)[] | null;
+  excludeProducts?: (number | Product)[] | null;
+  categories?: (number | ProductCategory)[] | null;
+  excludeCategories?: (number | ProductCategory)[] | null;
+  excludeSaleItems?: boolean | null;
+  individualUse?: boolean | null;
+  /**
+   * One per line. *@company.com for a whole domain.
+   */
+  allowedEmails?: string | null;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  usageLimit?: number | null;
+  usageLimitPerCustomer?: number | null;
+  usageCount?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-cards".
+ */
+export interface GiftCard {
+  id: number;
+  /**
+   * Leave empty to make one.
+   */
+  code?: string | null;
+  enabled?: boolean | null;
+  initialAmount: number;
+  /**
+   * Empty = the amount.
+   */
+  balance?: number | null;
+  expiresAt?: string | null;
+  recipientEmail?: string | null;
+  senderName?: string | null;
+  message?: string | null;
+  sendNow?: boolean | null;
+  order?: (number | null) | Order;
+  /**
+   * Spent (−) and given back (+), in the store currency.
+   */
+  usage?:
+    | {
+        note?: string | null;
+        amount?: number | null;
+        date?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "transactions".
+ */
+export interface Transaction {
+  id: number;
+  items?:
+    | {
+        product?: (number | null) | Product;
+        variant?: (number | null) | Variant;
+        quantity: number;
+        id?: string | null;
+      }[]
+    | null;
+  billingAddress?: {
+    title?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    phone?: string | null;
+  };
+  status: 'pending' | 'processing' | 'succeeded' | 'failed' | 'cancelled' | 'expired' | 'refunded';
+  customer?: (number | null) | Customer;
+  customerEmail?: string | null;
+  order?: (number | null) | Order;
+  cart?: (number | null) | Cart;
+  amount?: number | null;
+  currency?:
+    | (
+        | 'EUR'
+        | 'USD'
+        | 'GBP'
+        | 'CAD'
+        | 'AUD'
+        | 'NZD'
+        | 'CHF'
+        | 'SEK'
+        | 'NOK'
+        | 'DKK'
+        | 'PLN'
+        | 'CZK'
+        | 'HUF'
+        | 'RON'
+        | 'JPY'
+        | 'CNY'
+        | 'INR'
+        | 'SGD'
+        | 'HKD'
+        | 'ZAR'
+        | 'BRL'
+        | 'MXN'
+        | 'AED'
+      )
+    | null;
+  paymentMethod?: ('stripe' | 'paypal' | 'bank' | 'cod' | 'free' | 'manual') | null;
+  kind?: ('payment' | 'refund') | null;
+  reference?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Baskets on the site. Ones left for a while get the abandoned basket email (Store settings > Emails).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts".
+ */
+export interface Cart {
+  id: number;
+  items?:
+    | {
+        product?: (number | null) | Product;
+        variant?: (number | null) | Variant;
+        quantity: number;
+        itemId?: string | null;
+        options?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  secret?: string | null;
+  customer?: (number | null) | Customer;
+  purchasedAt?: string | null;
+  status?: ('active' | 'purchased' | 'abandoned') | null;
+  subtotal?: number | null;
+  currency?:
+    | (
+        | 'EUR'
+        | 'USD'
+        | 'GBP'
+        | 'CAD'
+        | 'AUD'
+        | 'NZD'
+        | 'CHF'
+        | 'SEK'
+        | 'NOK'
+        | 'DKK'
+        | 'PLN'
+        | 'CZK'
+        | 'HUF'
+        | 'RON'
+        | 'JPY'
+        | 'CNY'
+        | 'INR'
+        | 'SGD'
+        | 'HKD'
+        | 'ZAR'
+        | 'BRL'
+        | 'MXN'
+        | 'AED'
+      )
+    | null;
+  customerEmail?: string | null;
+  /**
+   * Coupons, gift cards, address and shipping chosen so far.
+   */
+  checkout?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  recoveryToken?: string | null;
+  reminderSentAt?: string | null;
+  order?: (number | null) | Order;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Products without a tax class use "standard". Rates for each class are set in Tax rates.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tax-classes".
+ */
+export interface TaxClass {
+  id: number;
+  title: string;
+  /**
+   * A short code used by tax rates, e.g. standard, reduced, zero.
+   */
+  key: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * For each place you charge tax: the country, optionally a region or postcodes, and the rate. Leave the country empty for everywhere.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tax-rates".
+ */
+export interface TaxRate {
+  id: number;
+  name: string;
+  rate: number;
+  /**
+   * The key of a tax class.
+   */
+  taxClass?: string | null;
+  /**
+   * Two-letter code, e.g. IE, DE, US. Empty = all.
+   */
+  country?: string | null;
+  /**
+   * State or county code, e.g. CA. Empty = all.
+   */
+  region?: string | null;
+  /**
+   * Rates with different priorities add up.
+   */
+  priority?: number | null;
+  /**
+   * Optional, one per line. Use * at the end for a prefix, or 1000...1999 for a range.
+   */
+  postcodes?: string | null;
+  /**
+   * Charged on top of the other taxes.
+   */
+  compound?: boolean | null;
+  shipping?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-uploads".
+ */
+export interface CustomerUpload {
+  id: number;
+  kind?: ('option' | 'review') | null;
+  token?: string | null;
+  /**
+   * Review photos are shown on the site once their review is approved.
+   */
+  approved?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Change the wording of any shop email. Use placeholders like {{customer_name}}, {{order_number}}, {{order_total}}, {{order_summary}}, {{order_link}}, {{tracking}} and {{site_title}}.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-emails".
+ */
+export interface StoreEmail {
+  id: number;
+  title: string;
+  event:
+    | 'order_received'
+    | 'new_order'
+    | 'order_processing'
+    | 'order_on_hold'
+    | 'order_shipped'
+    | 'order_completed'
+    | 'order_cancelled'
+    | 'order_refunded'
+    | 'order_failed'
+    | 'customer_note'
+    | 'return_requested'
+    | 'return_approved'
+    | 'return_rejected'
+    | 'abandoned_cart'
+    | 'low_stock'
+    | 'account_created'
+    | 'password_reset'
+    | 'gift_card'
+    | 'review_received';
+  recipient?: ('customer' | 'admin') | null;
+  enabled?: boolean | null;
+  subject: string;
+  heading: string;
+  /**
+   * A blank line starts a new paragraph.
+   */
+  body: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reward-transactions".
+ */
+export interface RewardTransaction {
+  id: number;
+  customer: number | Customer;
+  /**
+   * Negative to take points away.
+   */
+  points: number;
+  reason: string;
+  order?: (number | null) | Order;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Customers get the first zone that matches their address. A zone with no countries covers everywhere else.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipping-zones".
+ */
+export interface ShippingZone {
+  id: number;
+  name: string;
+  order?: number | null;
+  countries?:
+    | (
+        | 'AF'
+        | 'AX'
+        | 'AL'
+        | 'DZ'
+        | 'AS'
+        | 'AD'
+        | 'AO'
+        | 'AI'
+        | 'AG'
+        | 'AR'
+        | 'AM'
+        | 'AW'
+        | 'AU'
+        | 'AT'
+        | 'AZ'
+        | 'BS'
+        | 'BH'
+        | 'BD'
+        | 'BB'
+        | 'BY'
+        | 'BE'
+        | 'BZ'
+        | 'BJ'
+        | 'BM'
+        | 'BT'
+        | 'BO'
+        | 'BA'
+        | 'BW'
+        | 'BR'
+        | 'IO'
+        | 'VG'
+        | 'BN'
+        | 'BG'
+        | 'BF'
+        | 'BI'
+        | 'KH'
+        | 'CM'
+        | 'CA'
+        | 'CV'
+        | 'BQ'
+        | 'KY'
+        | 'CF'
+        | 'TD'
+        | 'CL'
+        | 'CN'
+        | 'CX'
+        | 'CC'
+        | 'CO'
+        | 'KM'
+        | 'CG'
+        | 'CD'
+        | 'CK'
+        | 'CR'
+        | 'CI'
+        | 'HR'
+        | 'CU'
+        | 'CW'
+        | 'CY'
+        | 'CZ'
+        | 'DK'
+        | 'DJ'
+        | 'DM'
+        | 'DO'
+        | 'EC'
+        | 'EG'
+        | 'SV'
+        | 'GQ'
+        | 'ER'
+        | 'EE'
+        | 'SZ'
+        | 'ET'
+        | 'FK'
+        | 'FO'
+        | 'FJ'
+        | 'FI'
+        | 'FR'
+        | 'GF'
+        | 'PF'
+        | 'GA'
+        | 'GM'
+        | 'GE'
+        | 'DE'
+        | 'GH'
+        | 'GI'
+        | 'GR'
+        | 'GL'
+        | 'GD'
+        | 'GP'
+        | 'GU'
+        | 'GT'
+        | 'GG'
+        | 'GN'
+        | 'GW'
+        | 'GY'
+        | 'HT'
+        | 'HN'
+        | 'HK'
+        | 'HU'
+        | 'IS'
+        | 'IN'
+        | 'ID'
+        | 'IR'
+        | 'IQ'
+        | 'IE'
+        | 'IM'
+        | 'IL'
+        | 'IT'
+        | 'JM'
+        | 'JP'
+        | 'JE'
+        | 'JO'
+        | 'KZ'
+        | 'KE'
+        | 'KI'
+        | 'XK'
+        | 'KW'
+        | 'KG'
+        | 'LA'
+        | 'LV'
+        | 'LB'
+        | 'LS'
+        | 'LR'
+        | 'LY'
+        | 'LI'
+        | 'LT'
+        | 'LU'
+        | 'MO'
+        | 'MG'
+        | 'MW'
+        | 'MY'
+        | 'MV'
+        | 'ML'
+        | 'MT'
+        | 'MH'
+        | 'MQ'
+        | 'MR'
+        | 'MU'
+        | 'YT'
+        | 'MX'
+        | 'FM'
+        | 'MD'
+        | 'MC'
+        | 'MN'
+        | 'ME'
+        | 'MS'
+        | 'MA'
+        | 'MZ'
+        | 'MM'
+        | 'NA'
+        | 'NR'
+        | 'NP'
+        | 'NL'
+        | 'NC'
+        | 'NZ'
+        | 'NI'
+        | 'NE'
+        | 'NG'
+        | 'NU'
+        | 'NF'
+        | 'KP'
+        | 'MK'
+        | 'MP'
+        | 'NO'
+        | 'OM'
+        | 'PK'
+        | 'PW'
+        | 'PS'
+        | 'PA'
+        | 'PG'
+        | 'PY'
+        | 'PE'
+        | 'PH'
+        | 'PN'
+        | 'PL'
+        | 'PT'
+        | 'PR'
+        | 'QA'
+        | 'RE'
+        | 'RO'
+        | 'RU'
+        | 'RW'
+        | 'WS'
+        | 'SM'
+        | 'ST'
+        | 'SA'
+        | 'SN'
+        | 'RS'
+        | 'SC'
+        | 'SL'
+        | 'SG'
+        | 'SX'
+        | 'SK'
+        | 'SI'
+        | 'SB'
+        | 'SO'
+        | 'ZA'
+        | 'KR'
+        | 'SS'
+        | 'ES'
+        | 'LK'
+        | 'BL'
+        | 'SH'
+        | 'KN'
+        | 'LC'
+        | 'MF'
+        | 'PM'
+        | 'VC'
+        | 'SD'
+        | 'SR'
+        | 'SE'
+        | 'CH'
+        | 'SY'
+        | 'TW'
+        | 'TJ'
+        | 'TZ'
+        | 'TH'
+        | 'TL'
+        | 'TG'
+        | 'TK'
+        | 'TO'
+        | 'TT'
+        | 'TN'
+        | 'TR'
+        | 'TM'
+        | 'TC'
+        | 'TV'
+        | 'VI'
+        | 'UG'
+        | 'UA'
+        | 'AE'
+        | 'GB'
+        | 'US'
+        | 'UY'
+        | 'UZ'
+        | 'VU'
+        | 'VA'
+        | 'VE'
+        | 'VN'
+        | 'WF'
+        | 'EH'
+        | 'YE'
+        | 'ZM'
+        | 'ZW'
+      )[]
+    | null;
+  /**
+   * Optional, one per line as COUNTRY:REGION, e.g. US:CA.
+   */
+  regions?: string | null;
+  /**
+   * Optional, one per line. * for a prefix, 1000...1999 for a range.
+   */
+  postcodes?: string | null;
+  methods?:
+    | {
+        title: string;
+        type: 'flat' | 'free' | 'weight' | 'per_item' | 'pickup';
+        enabled?: boolean | null;
+        taxable?: boolean | null;
+        /**
+         * Ticked: the cost above already includes VAT, so it is charged as entered and the VAT is shown inside it. Not ticked: VAT is added to the cost.
+         */
+        priceIncludesTax?: boolean | null;
+        /**
+         * Per item and by weight: added once as a handling fee.
+         */
+        cost?: number | null;
+        perItemCost?: number | null;
+        /**
+         * Empty = always free.
+         */
+        minAmount?: number | null;
+        requiresCoupon?: boolean | null;
+        /**
+         * Smallest first. Heavier than the last band uses the last price.
+         */
+        weightRates?:
+          | {
+              upTo: number;
+              cost: number;
+              id?: string | null;
+            }[]
+          | null;
+        pickupAddress?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-reviews".
+ */
+export interface ProductReview {
+  id: number;
+  product: number | Product;
+  rating: number;
+  status?: ('pending' | 'approved' | 'rejected') | null;
+  verified?: boolean | null;
+  title?: string | null;
+  body: string;
+  photos?: (number | CustomerUpload)[] | null;
+  authorName: string;
+  authorEmail?: string | null;
+  customer?: (number | null) | Customer;
+  /**
+   * Shown under the review.
+   */
+  reply?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Every change to stock and why. Written by the store; change stock on the product itself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-movements".
+ */
+export interface StockMovement {
+  id: number;
+  product?: (number | null) | Product;
+  variant?: (number | null) | Variant;
+  change: number;
+  stockAfter?: number | null;
+  reason: 'manual' | 'order' | 'refund' | 'cancelled' | 'purchase_order' | 'return' | 'import' | 'correction';
+  order?: (number | null) | Order;
+  purchaseOrder?: (number | null) | PurchaseOrder;
+  returnRequest?: (number | null) | ReturnRequest;
+  user?: (number | null) | User;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Fill in "Received" on each line (or set the status to Received) and the stock goes up.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "purchase-orders".
+ */
+export interface PurchaseOrder {
+  id: number;
+  /**
+   * Leave empty to number it.
+   */
+  number?: string | null;
+  supplier: number | Supplier;
+  status?: ('draft' | 'ordered' | 'partial' | 'received' | 'cancelled') | null;
+  expectedAt?: string | null;
+  items: {
+    product: number | Product;
+    variant?: (number | null) | Variant;
+    quantity: number;
+    received?: number | null;
+    unitCost?: number | null;
+    stockAdded?: number | null;
+    id?: string | null;
+  }[];
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "return-requests".
+ */
+export interface ReturnRequest {
+  id: number;
+  number?: string | null;
+  order: number | Order;
+  status?: ('requested' | 'approved' | 'rejected' | 'received' | 'refunded') | null;
+  customer?: (number | null) | Customer;
+  items?:
+    | {
+        itemId?: string | null;
+        title?: string | null;
+        quantity?: number | null;
+        restock?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  reason?: string | null;
+  /**
+   * Sent with the approved or rejected email.
+   */
+  response?: string | null;
+  restocked?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "download-grants".
+ */
+export interface DownloadGrant {
+  id: number;
+  name: string;
+  order: number | Order;
+  product?: (number | null) | Product;
+  file: number | ProductFile;
+  customer?: (number | null) | Customer;
+  customerEmail?: string | null;
+  token?: string | null;
+  downloadCount?: number | null;
+  /**
+   * Empty = unlimited.
+   */
+  downloadLimit?: number | null;
+  expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -1497,6 +3464,138 @@ export interface PayloadMcpApiKey {
      */
     find?: boolean | null;
   };
+  products?: {
+    /**
+     * Allow clients to find products.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create products.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update products.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete products.
+     */
+    delete?: boolean | null;
+  };
+  variants?: {
+    /**
+     * Allow clients to find variants.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create variants.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update variants.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete variants.
+     */
+    delete?: boolean | null;
+  };
+  productCategories?: {
+    /**
+     * Allow clients to find product-categories.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create product-categories.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update product-categories.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete product-categories.
+     */
+    delete?: boolean | null;
+  };
+  brands?: {
+    /**
+     * Allow clients to find brands.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create brands.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update brands.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete brands.
+     */
+    delete?: boolean | null;
+  };
+  productTags?: {
+    /**
+     * Allow clients to find product-tags.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create product-tags.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update product-tags.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete product-tags.
+     */
+    delete?: boolean | null;
+  };
+  coupons?: {
+    /**
+     * Allow clients to find coupons.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create coupons.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update coupons.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete coupons.
+     */
+    delete?: boolean | null;
+  };
+  orders?: {
+    /**
+     * Allow clients to find orders.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update orders.
+     */
+    update?: boolean | null;
+  };
+  productReviews?: {
+    /**
+     * Allow clients to find product-reviews.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update product-reviews.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete product-reviews.
+     */
+    delete?: boolean | null;
+  };
   siteSettings?: {
     /**
      * Allow clients to find site-settings global.
@@ -1718,6 +3817,130 @@ export interface PayloadLockedDocument {
         value: number | EmailLog;
       } | null)
     | ({
+        relationTo: 'customers';
+        value: number | Customer;
+      } | null)
+    | ({
+        relationTo: 'product-categories';
+        value: number | ProductCategory;
+      } | null)
+    | ({
+        relationTo: 'brands';
+        value: number | Brand;
+      } | null)
+    | ({
+        relationTo: 'product-tags';
+        value: number | ProductTag;
+      } | null)
+    | ({
+        relationTo: 'spec-groups';
+        value: number | SpecGroup;
+      } | null)
+    | ({
+        relationTo: 'spec-attributes';
+        value: number | SpecAttribute;
+      } | null)
+    | ({
+        relationTo: 'customer-groups';
+        value: number | CustomerGroup;
+      } | null)
+    | ({
+        relationTo: 'tax-classes';
+        value: number | TaxClass;
+      } | null)
+    | ({
+        relationTo: 'tax-rates';
+        value: number | TaxRate;
+      } | null)
+    | ({
+        relationTo: 'product-files';
+        value: number | ProductFile;
+      } | null)
+    | ({
+        relationTo: 'customer-uploads';
+        value: number | CustomerUpload;
+      } | null)
+    | ({
+        relationTo: 'store-emails';
+        value: number | StoreEmail;
+      } | null)
+    | ({
+        relationTo: 'order-statuses';
+        value: number | OrderStatus;
+      } | null)
+    | ({
+        relationTo: 'coupons';
+        value: number | Coupon;
+      } | null)
+    | ({
+        relationTo: 'gift-cards';
+        value: number | GiftCard;
+      } | null)
+    | ({
+        relationTo: 'reward-transactions';
+        value: number | RewardTransaction;
+      } | null)
+    | ({
+        relationTo: 'shipping-zones';
+        value: number | ShippingZone;
+      } | null)
+    | ({
+        relationTo: 'product-reviews';
+        value: number | ProductReview;
+      } | null)
+    | ({
+        relationTo: 'stock-movements';
+        value: number | StockMovement;
+      } | null)
+    | ({
+        relationTo: 'suppliers';
+        value: number | Supplier;
+      } | null)
+    | ({
+        relationTo: 'purchase-orders';
+        value: number | PurchaseOrder;
+      } | null)
+    | ({
+        relationTo: 'return-requests';
+        value: number | ReturnRequest;
+      } | null)
+    | ({
+        relationTo: 'download-grants';
+        value: number | DownloadGrant;
+      } | null)
+    | ({
+        relationTo: 'addresses';
+        value: number | Address;
+      } | null)
+    | ({
+        relationTo: 'variants';
+        value: number | Variant;
+      } | null)
+    | ({
+        relationTo: 'variantTypes';
+        value: number | VariantType;
+      } | null)
+    | ({
+        relationTo: 'variantOptions';
+        value: number | VariantOption;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'carts';
+        value: number | Cart;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'transactions';
+        value: number | Transaction;
+      } | null)
+    | ({
         relationTo: 'redirects';
         value: number | Redirect;
       } | null)
@@ -1748,6 +3971,10 @@ export interface PayloadLockedDocument {
         value: number | User;
       }
     | {
+        relationTo: 'customers';
+        value: number | Customer;
+      }
+    | {
         relationTo: 'payload-mcp-api-keys';
         value: number | PayloadMcpApiKey;
       };
@@ -1764,6 +3991,10 @@ export interface PayloadPreference {
     | {
         relationTo: 'users';
         value: number | User;
+      }
+    | {
+        relationTo: 'customers';
+        value: number | Customer;
       }
     | {
         relationTo: 'payload-mcp-api-keys';
@@ -2311,7 +4542,6 @@ export interface UsersSelect<T extends boolean = true> {
   role?: T;
   photo?: T;
   bio?: T;
-  menuStyle?: T;
   twoFactorEnabled?: T;
   twoFactorSecret?: T;
   twoFactorPending?: T;
@@ -2407,6 +4637,890 @@ export interface EmailLogSelect<T extends boolean = true> {
   to?: T;
   status?: T;
   error?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers_select".
+ */
+export interface CustomersSelect<T extends boolean = true> {
+  name?: T;
+  phone?: T;
+  group?: T;
+  rewardPoints?: T;
+  acceptsMarketing?: T;
+  wishlist?: T;
+  addresses?: T;
+  orders?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-categories_select".
+ */
+export interface ProductCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  image?: T;
+  order?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+        focusKeyword?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        canonicalURL?: T;
+        noindex?: T;
+      };
+  generateSlug?: T;
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands_select".
+ */
+export interface BrandsSelect<T extends boolean = true> {
+  title?: T;
+  logo?: T;
+  description?: T;
+  website?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+        focusKeyword?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        canonicalURL?: T;
+        noindex?: T;
+      };
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-tags_select".
+ */
+export interface ProductTagsSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spec-groups_select".
+ */
+export interface SpecGroupsSelect<T extends boolean = true> {
+  title?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spec-attributes_select".
+ */
+export interface SpecAttributesSelect<T extends boolean = true> {
+  title?: T;
+  group?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-groups_select".
+ */
+export interface CustomerGroupsSelect<T extends boolean = true> {
+  title?: T;
+  discountPercent?: T;
+  taxExempt?: T;
+  minimumOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tax-classes_select".
+ */
+export interface TaxClassesSelect<T extends boolean = true> {
+  title?: T;
+  key?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tax-rates_select".
+ */
+export interface TaxRatesSelect<T extends boolean = true> {
+  name?: T;
+  rate?: T;
+  taxClass?: T;
+  country?: T;
+  region?: T;
+  priority?: T;
+  postcodes?: T;
+  compound?: T;
+  shipping?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-files_select".
+ */
+export interface ProductFilesSelect<T extends boolean = true> {
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customer-uploads_select".
+ */
+export interface CustomerUploadsSelect<T extends boolean = true> {
+  kind?: T;
+  token?: T;
+  approved?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-emails_select".
+ */
+export interface StoreEmailsSelect<T extends boolean = true> {
+  title?: T;
+  event?: T;
+  recipient?: T;
+  enabled?: T;
+  subject?: T;
+  heading?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-statuses_select".
+ */
+export interface OrderStatusesSelect<T extends boolean = true> {
+  title?: T;
+  behavesLike?: T;
+  color?: T;
+  notifyCustomer?: T;
+  message?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coupons_select".
+ */
+export interface CouponsSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  enabled?: T;
+  amount?: T;
+  freeShipping?: T;
+  description?: T;
+  minSpend?: T;
+  maxSpend?: T;
+  products?: T;
+  excludeProducts?: T;
+  categories?: T;
+  excludeCategories?: T;
+  excludeSaleItems?: T;
+  individualUse?: T;
+  allowedEmails?: T;
+  startsAt?: T;
+  expiresAt?: T;
+  usageLimit?: T;
+  usageLimitPerCustomer?: T;
+  usageCount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-cards_select".
+ */
+export interface GiftCardsSelect<T extends boolean = true> {
+  code?: T;
+  enabled?: T;
+  initialAmount?: T;
+  balance?: T;
+  expiresAt?: T;
+  recipientEmail?: T;
+  senderName?: T;
+  message?: T;
+  sendNow?: T;
+  order?: T;
+  usage?:
+    | T
+    | {
+        note?: T;
+        amount?: T;
+        date?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reward-transactions_select".
+ */
+export interface RewardTransactionsSelect<T extends boolean = true> {
+  customer?: T;
+  points?: T;
+  reason?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipping-zones_select".
+ */
+export interface ShippingZonesSelect<T extends boolean = true> {
+  name?: T;
+  order?: T;
+  countries?: T;
+  regions?: T;
+  postcodes?: T;
+  methods?:
+    | T
+    | {
+        title?: T;
+        type?: T;
+        enabled?: T;
+        taxable?: T;
+        priceIncludesTax?: T;
+        cost?: T;
+        perItemCost?: T;
+        minAmount?: T;
+        requiresCoupon?: T;
+        weightRates?:
+          | T
+          | {
+              upTo?: T;
+              cost?: T;
+              id?: T;
+            };
+        pickupAddress?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-reviews_select".
+ */
+export interface ProductReviewsSelect<T extends boolean = true> {
+  product?: T;
+  rating?: T;
+  status?: T;
+  verified?: T;
+  title?: T;
+  body?: T;
+  photos?: T;
+  authorName?: T;
+  authorEmail?: T;
+  customer?: T;
+  reply?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-movements_select".
+ */
+export interface StockMovementsSelect<T extends boolean = true> {
+  product?: T;
+  variant?: T;
+  change?: T;
+  stockAfter?: T;
+  reason?: T;
+  order?: T;
+  purchaseOrder?: T;
+  returnRequest?: T;
+  user?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suppliers_select".
+ */
+export interface SuppliersSelect<T extends boolean = true> {
+  name?: T;
+  contactName?: T;
+  email?: T;
+  phone?: T;
+  address?: T;
+  leadTimeDays?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "purchase-orders_select".
+ */
+export interface PurchaseOrdersSelect<T extends boolean = true> {
+  number?: T;
+  supplier?: T;
+  status?: T;
+  expectedAt?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        variant?: T;
+        quantity?: T;
+        received?: T;
+        unitCost?: T;
+        stockAdded?: T;
+        id?: T;
+      };
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "return-requests_select".
+ */
+export interface ReturnRequestsSelect<T extends boolean = true> {
+  number?: T;
+  order?: T;
+  status?: T;
+  customer?: T;
+  items?:
+    | T
+    | {
+        itemId?: T;
+        title?: T;
+        quantity?: T;
+        restock?: T;
+        id?: T;
+      };
+  reason?: T;
+  response?: T;
+  restocked?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "download-grants_select".
+ */
+export interface DownloadGrantsSelect<T extends boolean = true> {
+  name?: T;
+  order?: T;
+  product?: T;
+  file?: T;
+  customer?: T;
+  customerEmail?: T;
+  token?: T;
+  downloadCount?: T;
+  downloadLimit?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "addresses_select".
+ */
+export interface AddressesSelect<T extends boolean = true> {
+  customer?: T;
+  title?: T;
+  firstName?: T;
+  lastName?: T;
+  company?: T;
+  addressLine1?: T;
+  addressLine2?: T;
+  city?: T;
+  state?: T;
+  postalCode?: T;
+  country?: T;
+  phone?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variants_select".
+ */
+export interface VariantsSelect<T extends boolean = true> {
+  title?: T;
+  product?: T;
+  options?: T;
+  enabled?: T;
+  price?: T;
+  salePrice?: T;
+  saleStart?: T;
+  saleEnd?: T;
+  sku?: T;
+  barcode?: T;
+  manageStock?: T;
+  backorders?: T;
+  lowStockThreshold?: T;
+  weight?: T;
+  length?: T;
+  width?: T;
+  height?: T;
+  inventory?: T;
+  images?: T;
+  costPrice?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variantTypes_select".
+ */
+export interface VariantTypesSelect<T extends boolean = true> {
+  label?: T;
+  name?: T;
+  options?: T;
+  display?: T;
+  filterable?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "variantOptions_select".
+ */
+export interface VariantOptionsSelect<T extends boolean = true> {
+  _variantOptions_options_order?: T;
+  variantType?: T;
+  label?: T;
+  value?: T;
+  swatch?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  title?: T;
+  productType?: T;
+  shortDescription?: T;
+  gallery?: T;
+  description?: T;
+  price?: T;
+  salePrice?: T;
+  saleStart?: T;
+  saleEnd?: T;
+  taxClass?: T;
+  externalUrl?: T;
+  externalButtonText?: T;
+  groupedProducts?: T;
+  bundleItems?:
+    | T
+    | {
+        product?: T;
+        variant?: T;
+        quantity?: T;
+        id?: T;
+      };
+  isGiftCard?: T;
+  enableVariants?: T;
+  variantTypes?: T;
+  variants?: T;
+  sku?: T;
+  barcode?: T;
+  manageStock?: T;
+  backorders?: T;
+  lowStockThreshold?: T;
+  weight?: T;
+  length?: T;
+  width?: T;
+  height?: T;
+  inventory?: T;
+  minQty?: T;
+  maxQty?: T;
+  supplier?: T;
+  costPrice?: T;
+  customOptions?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        extraPrice?: T;
+        required?: T;
+        maxLength?: T;
+        choices?:
+          | T
+          | {
+              label?: T;
+              extraPrice?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  tierPrices?:
+    | T
+    | {
+        minQty?: T;
+        type?: T;
+        value?: T;
+        id?: T;
+      };
+  groupPrices?:
+    | T
+    | {
+        group?: T;
+        price?: T;
+        id?: T;
+      };
+  downloads?:
+    | T
+    | {
+        name?: T;
+        file?: T;
+        id?: T;
+      };
+  downloadLimit?: T;
+  downloadExpiryDays?: T;
+  relatedProducts?: T;
+  upsells?: T;
+  crossSells?: T;
+  specs?:
+    | T
+    | {
+        attribute?: T;
+        value?: T;
+        id?: T;
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+        focusKeyword?: T;
+        ogTitle?: T;
+        ogDescription?: T;
+        canonicalURL?: T;
+        noindex?: T;
+      };
+  categories?: T;
+  brand?: T;
+  tags?: T;
+  featured?: T;
+  publishedAt?: T;
+  adminNotes?: T;
+  generateSlug?: T;
+  slug?: T;
+  priceFrom?: T;
+  priceTo?: T;
+  inStock?: T;
+  filterOptions?: T;
+  ratingAverage?: T;
+  ratingCount?: T;
+  totalSales?: T;
+  searchText?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts_select".
+ */
+export interface CartsSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        product?: T;
+        variant?: T;
+        quantity?: T;
+        itemId?: T;
+        options?: T;
+        id?: T;
+      };
+  secret?: T;
+  customer?: T;
+  purchasedAt?: T;
+  status?: T;
+  subtotal?: T;
+  currency?: T;
+  customerEmail?: T;
+  checkout?: T;
+  recoveryToken?: T;
+  reminderSentAt?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  orderNumber?: T;
+  status?: T;
+  customStatus?: T;
+  recalculate?: T;
+  items?:
+    | T
+    | {
+        title?: T;
+        product?: T;
+        variant?: T;
+        sku?: T;
+        quantity?: T;
+        unitPrice?: T;
+        discount?: T;
+        tax?: T;
+        total?: T;
+        options?: T;
+        taxClass?: T;
+        shippable?: T;
+        refundedQty?: T;
+        giftCard?: T;
+        id?: T;
+      };
+  coupons?:
+    | T
+    | {
+        code?: T;
+        amount?: T;
+        coupon?: T;
+        id?: T;
+      };
+  giftCards?:
+    | T
+    | {
+        code?: T;
+        amount?: T;
+        card?: T;
+        id?: T;
+      };
+  taxLines?:
+    | T
+    | {
+        name?: T;
+        rate?: T;
+        amount?: T;
+        id?: T;
+      };
+  subtotal?: T;
+  discountTotal?: T;
+  shippingTotal?: T;
+  taxTotal?: T;
+  shippingTax?: T;
+  giftCardTotal?: T;
+  pointsTotal?: T;
+  feeTotal?: T;
+  refundedTotal?: T;
+  pricesIncludeTax?: T;
+  customerNote?: T;
+  customerName?: T;
+  customerPhone?: T;
+  billingAddress?:
+    | T
+    | {
+        title?: T;
+        firstName?: T;
+        lastName?: T;
+        company?: T;
+        addressLine1?: T;
+        addressLine2?: T;
+        city?: T;
+        state?: T;
+        postalCode?: T;
+        country?: T;
+        phone?: T;
+      };
+  shippingAddress?:
+    | T
+    | {
+        title?: T;
+        firstName?: T;
+        lastName?: T;
+        company?: T;
+        addressLine1?: T;
+        addressLine2?: T;
+        city?: T;
+        state?: T;
+        postalCode?: T;
+        country?: T;
+        phone?: T;
+      };
+  shippingMethod?:
+    | T
+    | {
+        title?: T;
+        type?: T;
+        id?: T;
+        pickupAddress?: T;
+      };
+  paymentMethod?: T;
+  paymentStatus?: T;
+  paidAt?: T;
+  paymentReference?: T;
+  paymentSession?: T;
+  exchangeRate?: T;
+  pointsUsed?: T;
+  pointsEarned?: T;
+  transactions?: T;
+  refunds?:
+    | T
+    | {
+        amount?: T;
+        date?: T;
+        restocked?: T;
+        reason?: T;
+        items?: T;
+        gatewayId?: T;
+        by?: T;
+        id?: T;
+      };
+  trackingCarrier?: T;
+  trackingNumber?: T;
+  trackingUrl?: T;
+  notes?:
+    | T
+    | {
+        note?: T;
+        customerVisible?: T;
+        date?: T;
+        author?: T;
+        sent?: T;
+        id?: T;
+      };
+  customer?: T;
+  customerEmail?: T;
+  amount?: T;
+  currency?: T;
+  emailCustomer?: T;
+  invoiceNumber?: T;
+  invoiceDate?: T;
+  createdVia?: T;
+  stockReduced?: T;
+  couponsCounted?: T;
+  pointsAwarded?: T;
+  downloadsGranted?: T;
+  giftCardsIssued?: T;
+  salesCounted?: T;
+  balancesReturned?: T;
+  accessToken?: T;
+  abandonedCart?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "transactions_select".
+ */
+export interface TransactionsSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        product?: T;
+        variant?: T;
+        quantity?: T;
+        id?: T;
+      };
+  billingAddress?:
+    | T
+    | {
+        title?: T;
+        firstName?: T;
+        lastName?: T;
+        company?: T;
+        addressLine1?: T;
+        addressLine2?: T;
+        city?: T;
+        state?: T;
+        postalCode?: T;
+        country?: T;
+        phone?: T;
+      };
+  status?: T;
+  customer?: T;
+  customerEmail?: T;
+  order?: T;
+  cart?: T;
+  amount?: T;
+  currency?: T;
+  paymentMethod?: T;
+  kind?: T;
+  reference?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2677,6 +5791,67 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | {
         find?: T;
       };
+  products?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  variants?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  productCategories?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  brands?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  productTags?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  coupons?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  orders?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
+  productReviews?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+        delete?: T;
+      };
   siteSettings?:
     | T
     | {
@@ -2869,6 +6044,10 @@ export interface SiteSetting {
   enableSearch?: boolean | null;
   enableRSS?: boolean | null;
   enableThemeSwitcher?: boolean | null;
+  /**
+   * An online shop: products, basket, checkout, payments, shipping, tax, orders and stock. When it is off, nothing about the shop shows on the site or in the admin (your shop data is kept). After switching it on, reload the admin to see the Store menu.
+   */
+  enableStore?: boolean | null;
   /**
    * Visitors see a holding page. Logged-in users see the site.
    */
@@ -3114,6 +6293,667 @@ export interface PrivateSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-settings".
+ */
+export interface StoreSetting {
+  id: number;
+  shopTitle?: string | null;
+  productsPerPage?: number | null;
+  shopIntro?: string | null;
+  /**
+   * All prices in the admin are in this currency.
+   */
+  baseCurrency:
+    | 'EUR'
+    | 'USD'
+    | 'GBP'
+    | 'CAD'
+    | 'AUD'
+    | 'NZD'
+    | 'CHF'
+    | 'SEK'
+    | 'NOK'
+    | 'DKK'
+    | 'PLN'
+    | 'CZK'
+    | 'HUF'
+    | 'RON'
+    | 'JPY'
+    | 'CNY'
+    | 'INR'
+    | 'SGD'
+    | 'HKD'
+    | 'ZAR'
+    | 'BRL'
+    | 'MXN'
+    | 'AED';
+  storeCountry?:
+    | (
+        | 'AF'
+        | 'AX'
+        | 'AL'
+        | 'DZ'
+        | 'AS'
+        | 'AD'
+        | 'AO'
+        | 'AI'
+        | 'AG'
+        | 'AR'
+        | 'AM'
+        | 'AW'
+        | 'AU'
+        | 'AT'
+        | 'AZ'
+        | 'BS'
+        | 'BH'
+        | 'BD'
+        | 'BB'
+        | 'BY'
+        | 'BE'
+        | 'BZ'
+        | 'BJ'
+        | 'BM'
+        | 'BT'
+        | 'BO'
+        | 'BA'
+        | 'BW'
+        | 'BR'
+        | 'IO'
+        | 'VG'
+        | 'BN'
+        | 'BG'
+        | 'BF'
+        | 'BI'
+        | 'KH'
+        | 'CM'
+        | 'CA'
+        | 'CV'
+        | 'BQ'
+        | 'KY'
+        | 'CF'
+        | 'TD'
+        | 'CL'
+        | 'CN'
+        | 'CX'
+        | 'CC'
+        | 'CO'
+        | 'KM'
+        | 'CG'
+        | 'CD'
+        | 'CK'
+        | 'CR'
+        | 'CI'
+        | 'HR'
+        | 'CU'
+        | 'CW'
+        | 'CY'
+        | 'CZ'
+        | 'DK'
+        | 'DJ'
+        | 'DM'
+        | 'DO'
+        | 'EC'
+        | 'EG'
+        | 'SV'
+        | 'GQ'
+        | 'ER'
+        | 'EE'
+        | 'SZ'
+        | 'ET'
+        | 'FK'
+        | 'FO'
+        | 'FJ'
+        | 'FI'
+        | 'FR'
+        | 'GF'
+        | 'PF'
+        | 'GA'
+        | 'GM'
+        | 'GE'
+        | 'DE'
+        | 'GH'
+        | 'GI'
+        | 'GR'
+        | 'GL'
+        | 'GD'
+        | 'GP'
+        | 'GU'
+        | 'GT'
+        | 'GG'
+        | 'GN'
+        | 'GW'
+        | 'GY'
+        | 'HT'
+        | 'HN'
+        | 'HK'
+        | 'HU'
+        | 'IS'
+        | 'IN'
+        | 'ID'
+        | 'IR'
+        | 'IQ'
+        | 'IE'
+        | 'IM'
+        | 'IL'
+        | 'IT'
+        | 'JM'
+        | 'JP'
+        | 'JE'
+        | 'JO'
+        | 'KZ'
+        | 'KE'
+        | 'KI'
+        | 'XK'
+        | 'KW'
+        | 'KG'
+        | 'LA'
+        | 'LV'
+        | 'LB'
+        | 'LS'
+        | 'LR'
+        | 'LY'
+        | 'LI'
+        | 'LT'
+        | 'LU'
+        | 'MO'
+        | 'MG'
+        | 'MW'
+        | 'MY'
+        | 'MV'
+        | 'ML'
+        | 'MT'
+        | 'MH'
+        | 'MQ'
+        | 'MR'
+        | 'MU'
+        | 'YT'
+        | 'MX'
+        | 'FM'
+        | 'MD'
+        | 'MC'
+        | 'MN'
+        | 'ME'
+        | 'MS'
+        | 'MA'
+        | 'MZ'
+        | 'MM'
+        | 'NA'
+        | 'NR'
+        | 'NP'
+        | 'NL'
+        | 'NC'
+        | 'NZ'
+        | 'NI'
+        | 'NE'
+        | 'NG'
+        | 'NU'
+        | 'NF'
+        | 'KP'
+        | 'MK'
+        | 'MP'
+        | 'NO'
+        | 'OM'
+        | 'PK'
+        | 'PW'
+        | 'PS'
+        | 'PA'
+        | 'PG'
+        | 'PY'
+        | 'PE'
+        | 'PH'
+        | 'PN'
+        | 'PL'
+        | 'PT'
+        | 'PR'
+        | 'QA'
+        | 'RE'
+        | 'RO'
+        | 'RU'
+        | 'RW'
+        | 'WS'
+        | 'SM'
+        | 'ST'
+        | 'SA'
+        | 'SN'
+        | 'RS'
+        | 'SC'
+        | 'SL'
+        | 'SG'
+        | 'SX'
+        | 'SK'
+        | 'SI'
+        | 'SB'
+        | 'SO'
+        | 'ZA'
+        | 'KR'
+        | 'SS'
+        | 'ES'
+        | 'LK'
+        | 'BL'
+        | 'SH'
+        | 'KN'
+        | 'LC'
+        | 'MF'
+        | 'PM'
+        | 'VC'
+        | 'SD'
+        | 'SR'
+        | 'SE'
+        | 'CH'
+        | 'SY'
+        | 'TW'
+        | 'TJ'
+        | 'TZ'
+        | 'TH'
+        | 'TL'
+        | 'TG'
+        | 'TK'
+        | 'TO'
+        | 'TT'
+        | 'TN'
+        | 'TR'
+        | 'TM'
+        | 'TC'
+        | 'TV'
+        | 'VI'
+        | 'UG'
+        | 'UA'
+        | 'AE'
+        | 'GB'
+        | 'US'
+        | 'UY'
+        | 'UZ'
+        | 'VU'
+        | 'VA'
+        | 'VE'
+        | 'VN'
+        | 'WF'
+        | 'EH'
+        | 'YE'
+        | 'ZM'
+        | 'ZW'
+      )
+    | null;
+  /**
+   * Prices are converted with the rate you set: 1 unit of the store currency = rate.
+   */
+  currencies?:
+    | {
+        code:
+          | 'EUR'
+          | 'USD'
+          | 'GBP'
+          | 'CAD'
+          | 'AUD'
+          | 'NZD'
+          | 'CHF'
+          | 'SEK'
+          | 'NOK'
+          | 'DKK'
+          | 'PLN'
+          | 'CZK'
+          | 'HUF'
+          | 'RON'
+          | 'JPY'
+          | 'CNY'
+          | 'INR'
+          | 'SGD'
+          | 'HKD'
+          | 'ZAR'
+          | 'BRL'
+          | 'MXN'
+          | 'AED';
+        rate: number;
+        enabled?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Empty = every country.
+   */
+  sellToCountries?:
+    | (
+        | 'AF'
+        | 'AX'
+        | 'AL'
+        | 'DZ'
+        | 'AS'
+        | 'AD'
+        | 'AO'
+        | 'AI'
+        | 'AG'
+        | 'AR'
+        | 'AM'
+        | 'AW'
+        | 'AU'
+        | 'AT'
+        | 'AZ'
+        | 'BS'
+        | 'BH'
+        | 'BD'
+        | 'BB'
+        | 'BY'
+        | 'BE'
+        | 'BZ'
+        | 'BJ'
+        | 'BM'
+        | 'BT'
+        | 'BO'
+        | 'BA'
+        | 'BW'
+        | 'BR'
+        | 'IO'
+        | 'VG'
+        | 'BN'
+        | 'BG'
+        | 'BF'
+        | 'BI'
+        | 'KH'
+        | 'CM'
+        | 'CA'
+        | 'CV'
+        | 'BQ'
+        | 'KY'
+        | 'CF'
+        | 'TD'
+        | 'CL'
+        | 'CN'
+        | 'CX'
+        | 'CC'
+        | 'CO'
+        | 'KM'
+        | 'CG'
+        | 'CD'
+        | 'CK'
+        | 'CR'
+        | 'CI'
+        | 'HR'
+        | 'CU'
+        | 'CW'
+        | 'CY'
+        | 'CZ'
+        | 'DK'
+        | 'DJ'
+        | 'DM'
+        | 'DO'
+        | 'EC'
+        | 'EG'
+        | 'SV'
+        | 'GQ'
+        | 'ER'
+        | 'EE'
+        | 'SZ'
+        | 'ET'
+        | 'FK'
+        | 'FO'
+        | 'FJ'
+        | 'FI'
+        | 'FR'
+        | 'GF'
+        | 'PF'
+        | 'GA'
+        | 'GM'
+        | 'GE'
+        | 'DE'
+        | 'GH'
+        | 'GI'
+        | 'GR'
+        | 'GL'
+        | 'GD'
+        | 'GP'
+        | 'GU'
+        | 'GT'
+        | 'GG'
+        | 'GN'
+        | 'GW'
+        | 'GY'
+        | 'HT'
+        | 'HN'
+        | 'HK'
+        | 'HU'
+        | 'IS'
+        | 'IN'
+        | 'ID'
+        | 'IR'
+        | 'IQ'
+        | 'IE'
+        | 'IM'
+        | 'IL'
+        | 'IT'
+        | 'JM'
+        | 'JP'
+        | 'JE'
+        | 'JO'
+        | 'KZ'
+        | 'KE'
+        | 'KI'
+        | 'XK'
+        | 'KW'
+        | 'KG'
+        | 'LA'
+        | 'LV'
+        | 'LB'
+        | 'LS'
+        | 'LR'
+        | 'LY'
+        | 'LI'
+        | 'LT'
+        | 'LU'
+        | 'MO'
+        | 'MG'
+        | 'MW'
+        | 'MY'
+        | 'MV'
+        | 'ML'
+        | 'MT'
+        | 'MH'
+        | 'MQ'
+        | 'MR'
+        | 'MU'
+        | 'YT'
+        | 'MX'
+        | 'FM'
+        | 'MD'
+        | 'MC'
+        | 'MN'
+        | 'ME'
+        | 'MS'
+        | 'MA'
+        | 'MZ'
+        | 'MM'
+        | 'NA'
+        | 'NR'
+        | 'NP'
+        | 'NL'
+        | 'NC'
+        | 'NZ'
+        | 'NI'
+        | 'NE'
+        | 'NG'
+        | 'NU'
+        | 'NF'
+        | 'KP'
+        | 'MK'
+        | 'MP'
+        | 'NO'
+        | 'OM'
+        | 'PK'
+        | 'PW'
+        | 'PS'
+        | 'PA'
+        | 'PG'
+        | 'PY'
+        | 'PE'
+        | 'PH'
+        | 'PN'
+        | 'PL'
+        | 'PT'
+        | 'PR'
+        | 'QA'
+        | 'RE'
+        | 'RO'
+        | 'RU'
+        | 'RW'
+        | 'WS'
+        | 'SM'
+        | 'ST'
+        | 'SA'
+        | 'SN'
+        | 'RS'
+        | 'SC'
+        | 'SL'
+        | 'SG'
+        | 'SX'
+        | 'SK'
+        | 'SI'
+        | 'SB'
+        | 'SO'
+        | 'ZA'
+        | 'KR'
+        | 'SS'
+        | 'ES'
+        | 'LK'
+        | 'BL'
+        | 'SH'
+        | 'KN'
+        | 'LC'
+        | 'MF'
+        | 'PM'
+        | 'VC'
+        | 'SD'
+        | 'SR'
+        | 'SE'
+        | 'CH'
+        | 'SY'
+        | 'TW'
+        | 'TJ'
+        | 'TZ'
+        | 'TH'
+        | 'TL'
+        | 'TG'
+        | 'TK'
+        | 'TO'
+        | 'TT'
+        | 'TN'
+        | 'TR'
+        | 'TM'
+        | 'TC'
+        | 'TV'
+        | 'VI'
+        | 'UG'
+        | 'UA'
+        | 'AE'
+        | 'GB'
+        | 'US'
+        | 'UY'
+        | 'UZ'
+        | 'VU'
+        | 'VA'
+        | 'VE'
+        | 'VN'
+        | 'WF'
+        | 'EH'
+        | 'YE'
+        | 'ZM'
+        | 'ZW'
+      )[]
+    | null;
+  /**
+   * Shown on invoices and packing slips.
+   */
+  storeAddress?: string | null;
+  weightUnit?: ('kg' | 'g' | 'lb' | 'oz') | null;
+  dimensionUnit?: ('cm' | 'm' | 'mm' | 'in') | null;
+  enableReviews?: boolean | null;
+  reviewsVerifiedOnly?: boolean | null;
+  enableWishlist?: boolean | null;
+  enableCompare?: boolean | null;
+  guestCheckout?: boolean | null;
+  allowRegistration?: boolean | null;
+  orderNotes?: boolean | null;
+  /**
+   * Optional. The basket must reach this (after discounts) to check out.
+   */
+  minimumOrder?: number | null;
+  /**
+   * When set, customers must tick "I agree to the terms" to order.
+   */
+  termsPage?: (number | null) | Page;
+  thankYouText?: string | null;
+  /**
+   * e.g. SHOP-
+   */
+  orderNumberPrefix?: string | null;
+  nextOrderNumber?: number | null;
+  stripeEnabled?: boolean | null;
+  stripeTitle?: string | null;
+  /**
+   * From Stripe > Developers > API keys (sk_live_… or sk_test_…).
+   */
+  stripeSecretKey?: string | null;
+  /**
+   * Add a webhook in Stripe to https://your-site/api/store/payments/stripe/webhook for checkout.session.completed and charge.refunded, then paste its whsec_… secret.
+   */
+  stripeWebhookSecret?: string | null;
+  paypalEnabled?: boolean | null;
+  paypalTitle?: string | null;
+  paypalSandbox?: boolean | null;
+  paypalClientId?: string | null;
+  paypalSecret?: string | null;
+  bankEnabled?: boolean | null;
+  bankTitle?: string | null;
+  bankInstructions?: string | null;
+  /**
+   * Account name, IBAN, BIC… shown on the order confirmation.
+   */
+  bankDetails?: string | null;
+  codEnabled?: boolean | null;
+  codTitle?: string | null;
+  codInstructions?: string | null;
+  codFee?: number | null;
+  enableTax?: boolean | null;
+  /**
+   * Usual in Europe (VAT included). Untick to add tax at checkout.
+   */
+  pricesIncludeTax?: boolean | null;
+  displayPrices?: ('incl' | 'excl') | null;
+  taxBasedOn?: ('shipping' | 'billing' | 'store') | null;
+  /**
+   * e.g. "incl. VAT" or "+ tax". Leave empty for none.
+   */
+  taxSuffix?: string | null;
+  lowStockThreshold?: number | null;
+  showStockCount?: boolean | null;
+  hideOutOfStock?: boolean | null;
+  /**
+   * New orders, low stock, returns. Empty = the site’s email.
+   */
+  notifyEmail?: string | null;
+  emailFooter?: string | null;
+  abandonedCartEmails?: boolean | null;
+  abandonedCartHours?: number | null;
+  invoiceCompany?: string | null;
+  vatNumber?: string | null;
+  invoicePrefix?: string | null;
+  nextInvoiceNumber?: number | null;
+  /**
+   * e.g. payment terms or company registration number.
+   */
+  invoiceFooter?: string | null;
+  attachInvoice?: boolean | null;
+  rewardsEnabled?: boolean | null;
+  pointsPerUnit?: number | null;
+  /**
+   * In the store currency.
+   */
+  pointValue?: number | null;
+  minPointsToRedeem?: number | null;
+  signupPoints?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -3140,6 +6980,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   enableSearch?: T;
   enableRSS?: T;
   enableThemeSwitcher?: T;
+  enableStore?: T;
   maintenanceMode?: T;
   maintenanceMessage?: T;
   businessType?: T;
@@ -3295,6 +7136,84 @@ export interface PrivateSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "store-settings_select".
+ */
+export interface StoreSettingsSelect<T extends boolean = true> {
+  shopTitle?: T;
+  productsPerPage?: T;
+  shopIntro?: T;
+  baseCurrency?: T;
+  storeCountry?: T;
+  currencies?:
+    | T
+    | {
+        code?: T;
+        rate?: T;
+        enabled?: T;
+        id?: T;
+      };
+  sellToCountries?: T;
+  storeAddress?: T;
+  weightUnit?: T;
+  dimensionUnit?: T;
+  enableReviews?: T;
+  reviewsVerifiedOnly?: T;
+  enableWishlist?: T;
+  enableCompare?: T;
+  guestCheckout?: T;
+  allowRegistration?: T;
+  orderNotes?: T;
+  minimumOrder?: T;
+  termsPage?: T;
+  thankYouText?: T;
+  orderNumberPrefix?: T;
+  nextOrderNumber?: T;
+  stripeEnabled?: T;
+  stripeTitle?: T;
+  stripeSecretKey?: T;
+  stripeWebhookSecret?: T;
+  paypalEnabled?: T;
+  paypalTitle?: T;
+  paypalSandbox?: T;
+  paypalClientId?: T;
+  paypalSecret?: T;
+  bankEnabled?: T;
+  bankTitle?: T;
+  bankInstructions?: T;
+  bankDetails?: T;
+  codEnabled?: T;
+  codTitle?: T;
+  codInstructions?: T;
+  codFee?: T;
+  enableTax?: T;
+  pricesIncludeTax?: T;
+  displayPrices?: T;
+  taxBasedOn?: T;
+  taxSuffix?: T;
+  lowStockThreshold?: T;
+  showStockCount?: T;
+  hideOutOfStock?: T;
+  notifyEmail?: T;
+  emailFooter?: T;
+  abandonedCartEmails?: T;
+  abandonedCartHours?: T;
+  invoiceCompany?: T;
+  vatNumber?: T;
+  invoicePrefix?: T;
+  nextInvoiceNumber?: T;
+  invoiceFooter?: T;
+  attachInvoice?: T;
+  rewardsEnabled?: T;
+  pointsPerUnit?: T;
+  pointValue?: T;
+  minPointsToRedeem?: T;
+  signupPoints?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -3319,12 +7238,20 @@ export interface TaskSchedulePublish {
       | ({
           relationTo: 'posts';
           value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'products';
+          value: number | Product;
         } | null);
     global?: string | null;
     user?:
       | ({
           relationTo: 'users';
           value: number | User;
+        } | null)
+      | ({
+          relationTo: 'customers';
+          value: number | Customer;
         } | null)
       | ({
           relationTo: 'payload-mcp-api-keys';

@@ -3,6 +3,7 @@ import crypto from 'crypto'
 
 import { hasRole } from '../access/roles'
 import { getServerSideURL } from '../utilities/getURL'
+import { isStoreEnabled } from '../store/enabled'
 
 /** Every operation the MCP plugin allows, so the connection can do whatever the user's role allows. */
 const collectionOps = {
@@ -15,6 +16,17 @@ const collectionOps = {
   redirects: { find: true, create: true, update: true, delete: true },
   forms: { find: true, create: true, update: true, delete: true },
   formSubmissions: { find: true },
+}
+/** Store collections, added when the Store switch is on. */
+const storeOps = {
+  products: { find: true, create: true, update: true, delete: true },
+  variants: { find: true, create: true, update: true, delete: true },
+  productCategories: { find: true, create: true, update: true, delete: true },
+  brands: { find: true, create: true, update: true, delete: true },
+  productTags: { find: true, create: true, update: true, delete: true },
+  coupons: { find: true, create: true, update: true, delete: true },
+  orders: { find: true, update: true },
+  productReviews: { find: true, update: true, delete: true },
 }
 const globalOps = {
   siteSettings: { find: true, update: true },
@@ -50,6 +62,7 @@ export const claudeConnectEndpoint: Endpoint = {
         enableAPIKey: true,
         apiKey: key,
         ...collectionOps,
+        ...((await isStoreEnabled(req.payload)) ? storeOps : {}),
         ...globalOps,
         // Our own writePost / writePage / addImage tools
         'payload-mcp-tool': { writePost: true, writePage: true, addImage: true },

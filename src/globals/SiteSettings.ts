@@ -1,7 +1,9 @@
 import type { GlobalConfig } from 'payload'
-import { revalidateTag } from 'next/cache'
+import { refreshPath, refreshTag } from '../store/revalidate'
 
 import { isAdmin, isAdminFieldLevel } from '../access/roles'
+import { setStoreEnabled } from '../store/enabled'
+import { ensureStoreDefaults } from '../store/setup'
 
 export const FONT_OPTIONS = [
   'Inter',
@@ -193,6 +195,16 @@ export const SiteSettings: GlobalConfig = {
               label: 'Light / dark switcher in the footer',
               type: 'checkbox',
               defaultValue: false,
+            },
+            {
+              name: 'enableStore',
+              label: 'Store',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'An online shop: products, basket, checkout, payments, shipping, tax, orders and stock. When it is off, nothing about the shop shows on the site or in the admin (your shop data is kept). After switching it on, reload the admin to see the Store menu.',
+              },
             },
           ],
         },
@@ -492,10 +504,16 @@ export const SiteSettings: GlobalConfig = {
   ],
   hooks: {
     afterChange: [
-      ({ doc, req: { payload, context } }) => {
+      async ({ doc, previousDoc, req: { payload, context } }) => {
+        // The Store switch takes effect at once; the first time it is turned on, the shop's defaults are made.
+        setStoreEnabled(Boolean(doc?.enableStore), payload)
+        if (doc?.enableStore && !previousDoc?.enableStore) {
+          await ensureStoreDefaults(payload).catch((err) => payload.logger.error({ msg: 'Store defaults failed', err }))
+        }
+        if (Boolean(doc?.enableStore) !== Boolean(previousDoc?.enableStore)) refreshPath('/', 'layout')
         if (!context.disableRevalidate) {
           payload.logger.info('Revalidating site settings')
-          revalidateTag('global_site-settings', 'max')
+          refreshTag('global_site-settings')
         }
         return doc
       },

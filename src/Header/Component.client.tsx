@@ -14,6 +14,7 @@ interface HeaderClientProps {
   logoSrc?: string | null
   siteTitle?: string | null
   showSearch?: boolean
+  showCart?: boolean
 }
 
 export const HeaderClient: React.FC<HeaderClientProps> = ({
@@ -21,6 +22,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   logoSrc,
   siteTitle,
   showSearch,
+  showCart,
 }) => {
   /* Storing the value in a useState to avoid hydration errors */
   const [theme, setTheme] = useState<string | null>(null)
@@ -43,7 +45,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
         <Link href="/">
           <Logo loading="eager" priority="high" src={logoSrc} siteTitle={siteTitle} />
         </Link>
-        <HeaderNav data={data} showSearch={showSearch} />
+        <HeaderNav data={data} showSearch={showSearch} showCart={showCart} />
       </div>
     </header>
   )

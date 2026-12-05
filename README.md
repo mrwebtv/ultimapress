@@ -29,6 +29,8 @@ open the project in Claude and describe it; Claude builds it straight into your 
 
 ## Contents
 
+- [Online store (built in, off by default)](#online-store-built-in-off-by-default)
+- [What's new in 1.2](#whats-new-in-12)
 - [What's new in 1.1.4](#whats-new-in-114)
 - [What's new in 1.1.3](#whats-new-in-113)
 - [What's new in 1.1.2](#whats-new-in-112)
@@ -50,6 +52,114 @@ open the project in Claude and describe it; Claude builds it straight into your 
 - [Local development](#local-development)
 - [Requirements](#requirements)
 - [Credits and licence](#credits-and-licence)
+
+## Online store (built in, off by default)
+
+A full shop, with the main features of WooCommerce and OpenCart, built into the site.
+It is **off by default**: turn it on in **Site Settings > Features > Store**, then reload
+the admin. While it is off nothing about the shop shows anywhere, on the site or in the
+admin, and every shop address answers "not found". Your shop data is kept, so switching it
+back on brings everything back. The first time you switch it on, the store emails, the usual
+tax classes and one "Everywhere" delivery zone are made for you.
+
+It is built on Payload's own ecommerce plugin (`@payloadcms/plugin-ecommerce`, pinned to
+3.93.0), with everything the plugin does not cover built in (`src/store/`).
+
+**Products**
+- Simple, variable, grouped, digital download, bundle and external (affiliate) products
+- Variable products with any attributes (size, colour, material…), shown as buttons,
+  colour swatches or a dropdown. **Generate all variations** in one click, then edit or remove
+  them. Each variation has its own SKU, barcode, price, sale price, stock, weight, size and photos
+- Customers pick options and the price, stock and photo change straight away
+- Extra options: text, dropdown, checkbox, date and file upload, each with an optional extra price
+- Categories and subcategories, brands, tags, and specification groups (Display, Battery…)
+- Sale prices with start and end dates, quantity discounts, customer group prices (wholesale)
+- Related products, upsells and cross-sells
+- Digital downloads with a download limit and a link expiry
+- Stock per variation, backorders, minimum and maximum quantities
+
+**Shopping**
+- Shop page with search, filters (category, brand, attributes, price, in stock, on sale),
+  sorting and pages, fast with tens of thousands of products
+- Quick view, wishlist (saved to the account), compare up to four products, recently viewed
+- Reviews with stars and photos, shown once you approve them
+- Basket, guest or account checkout, terms checkbox, order notes, minimum order amount
+- Customer accounts: order history, downloads, saved addresses, order again, returns
+- Payments: Stripe (cards, Apple Pay, Google Pay), PayPal, bank transfer, cash on delivery
+- Several currencies, with your exchange rates
+- Coupons (percent, fixed, free shipping, minimum spend, products, categories, expiry, usage limits),
+  gift cards and reward points
+- Shipping zones with flat rate, free over an amount, by weight, per item and local pickup
+- Taxes and VAT by country and region, tax classes, prices with or without tax
+
+**Running the shop**
+- Orders with your own statuses, notes, partial and full refunds (sent back through Stripe or
+  PayPal), packing slips and orders you add by hand
+- PDF invoices with VAT, attached to the order confirmation
+- Returns requested from the account and approved by you
+- Stock goes down when an order is paid and back up on refunds and cancellations, with a stock
+  history and the reason for every change
+- Low stock emails, suppliers, purchase orders (stock goes up when the delivery arrives)
+- Abandoned basket emails, and every store email editable under **Store > Store emails**
+- Reports: sales, best sellers, customers, coupons, taxes and stock value, with CSV download
+- Import and export products, variations, orders and customers as spreadsheets (CSV)
+- Products, categories and brands get SEO fields, the sitemap (`/products-sitemap.xml`) and
+  schema.org markup (Product with offers and ratings, breadcrumbs), like pages and posts
+
+**Setting it up**
+1. Site Settings > Features > tick **Store**, save, reload the admin
+2. **Store > Store settings**: your currency, countries you sell to, payments (Stripe and PayPal
+   keys, bank details), tax, emails, invoices and rewards
+3. **Store > Shipping zones** and **Store > Tax rates**
+4. Add products under **Store > Products**. Add `/shop` to your menu (the basket and account
+   icons appear in the header by themselves)
+5. Stripe: add a webhook to `https://your-site/api/store/payments/stripe/webhook` for
+   `checkout.session.completed` and paste its signing secret in Store settings
+
+Shop addresses: `/shop`, `/shop/category/…`, `/shop/brand/…`, `/product/…`, `/cart`,
+`/checkout`, `/account`, `/wishlist`, `/compare`.
+
+## What's new in 1.2
+
+**A full online store, built in** (the main features of WooCommerce and OpenCart, off by default)
+- Turn it on in **Site Settings > Features > Store**. While it is off, nothing of it shows anywhere, and your shop data is kept
+- **Products**: simple, variable, grouped, digital download, bundle and external (affiliate)
+- **Variations**: any attributes (size, colour, material…) as buttons, colour swatches or a dropdown; **Generate all variations** in one click; each with its own SKU, barcode, price, sale price, stock, weight, size and photos
+- **Extra options** on products: text, dropdown, checkbox, date and file upload, each with an optional extra price
+- Categories and subcategories, brands, tags and specification groups
+- **Prices**: sale prices with start and end dates, quantity discounts, customer group (wholesale) prices, several currencies with your exchange rates
+- Related products, upsells and cross-sells
+- Digital downloads with a download limit and link expiry
+- **Shop**: search, filters (category, brand, attributes, price, in stock, on sale), sorting and pages, fast with tens of thousands of products
+- Quick view, wishlist, compare up to four products, recently viewed
+- Reviews with stars and photos, shown once you approve them
+- **Checkout**: guest or account, terms checkbox, order notes, minimum order amount
+- **Payments**: Stripe (cards, Apple Pay, Google Pay), PayPal, bank transfer, cash on delivery
+- Coupons (percent, fixed, free shipping, minimum spend, products, categories, expiry, usage limits), gift cards and reward points
+- **Shipping zones**: flat rate, free over an amount, by weight, per item and local pickup; delivery charged with or without VAT, or none
+- **Taxes and VAT** by country and region, tax classes, prices with or without tax
+- **Customer accounts**: order history, downloads, saved addresses, order again, returns
+- **Orders**: your own statuses, notes, partial and full refunds sent back through Stripe or PayPal, packing slips, orders added by hand
+- PDF invoices with VAT, attached to the order confirmation
+- Returns requested from the account and approved by you
+- **Stock**: goes down when an order is paid and back up on refunds and cancellations, with a history and the reason for every change; low stock emails, backorders, minimum and maximum quantities
+- Suppliers and purchase orders (stock goes up when the delivery arrives)
+- Abandoned basket emails, and every store email editable under **Store > Store emails**
+- **Reports**: sales, best sellers, customers, coupons, taxes and stock value, with CSV download
+- **Import and export** of products, variations, orders and customers as spreadsheets (CSV)
+- **SEO**: SEO fields on products, categories and brands, a products sitemap, and schema.org markup (Product with offers and ratings, breadcrumbs)
+- Your connected AI (Claude, ChatGPT) can manage products, orders, coupons and reviews once you tick them in **Build > AI connections**
+
+**Admin**
+- One menu: the Sidebar. The Store has its own sections (Sales, Catalogue, Marketing, Stock, Store records, Settings) that fold away, and the menu keeps its place as you move between pages
+- Confirmations open inside the admin instead of the browser's pop-ups
+
+**Security**
+- Rate limits now use the visitor's real address, which visitors cannot fake
+- Customer uploads are checked by what the file really is, not what it claims to be
+- Login and basket cookies are sent over HTTPS only once the site has its domain
+- Customers and the admin can be logged in at the same time in one browser
+- Package updates: DOMPurify 3.5.1, fast-xml-parser 5.12.1, cross-spawn 7.1.2, ws 8.23.1
 
 ## What's new in 1.1.4
 
@@ -123,7 +233,7 @@ open the project in Claude and describe it; Claude builds it straight into your 
 - Works with Claude, ChatGPT or any AI app that supports MCP connections (tested so far with Claude and ChatGPT): Build with AI, then Connect AI Client
 
 **Admin**
-- Choose your menu style: the Spine, or a classic sidebar that collapses
+- A sidebar menu that collapses to a rail of icons and keeps its place as you move between pages
 
 **Updating from 1.0:** in Hostinger Docker Manager, click Update. Your content stays, and the database updates itself on start.
 
@@ -196,15 +306,17 @@ form entries), quick actions, recently edited content, a setup checklist with a 
 bar, Build with AI, the WordPress importer and a one-click export, right where you log
 in.
 
-### The Spine
+### The admin menu
 
-The menu is not a sidebar. It is the Spine: a thin glowing line down the left edge with one
-node per section (Dashboard, Write, Media, Design, Grow, Build, Your features). Hover a node
-and its panel blooms out; hover a page or post in the panel and a live preview of it appears.
-Badges show what needs you, such as comments waiting. Your profile, settings, the website
-link and the Bright / Dark switch sit fixed at the bottom. While you edit a page it fades
-back so you can focus, and on a phone it becomes a single UP button. Every feature you build
-with Claude appears under Your features automatically. The admin opens in Dark mode.
+A sidebar down the left with one section per area (Dashboard, Write, Media, Design, Grow,
+Build, Your features, Settings, and Store when the shop is on). Badges show what needs you,
+such as comments waiting. Collapse it to a narrow rail of icons with the arrow at the top;
+it remembers your choice. It keeps its scroll position as you move between pages, so a link
+low down the list stays where you left it. The Store's groups (Sales, Catalogue, Marketing,
+Stock, Store records, Settings) fold and unfold, and stay as you left them. On a phone the
+menu opens from a Menu button. Every feature you build with Claude appears under Your
+features automatically. Your account, Log out and the Bright / Dark switch sit at the
+bottom. The admin opens in Dark mode.
 
 ### Page builder
 

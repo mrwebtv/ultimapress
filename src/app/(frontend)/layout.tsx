@@ -28,7 +28,7 @@ async function isLoggedIn() {
   try {
     const payload = await getPayload({ config: configPromise })
     const { user } = await payload.auth({ headers: await headers() })
-    return Boolean(user)
+    return Boolean(user && (user as { collection?: string }).collection === 'users')
   } catch {
     return false
   }

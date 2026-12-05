@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import type { Endpoint, PayloadRequest } from 'payload'
 
 import { getSiteSettings } from '@/utilities/getSiteSettings'
+import { clientIp } from '@/utilities/clientIp'
 
 /**
  * Two public endpoints the site's pages call quietly:
@@ -13,11 +14,7 @@ import { getSiteSettings } from '@/utilities/getSiteSettings'
 const BOTS =
   /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|quora|pinterest|vkshare|w3c_validator|whatsapp|lighthouse|headless|phantom|puppeteer|playwright|curl|wget|python|axios|node-fetch|go-http|java\//i
 
-const ipOf = (req: PayloadRequest) =>
-  (req.headers.get('cf-connecting-ip') ||
-    req.headers.get('x-real-ip') ||
-    req.headers.get('x-forwarded-for')?.split(',')[0] ||
-    '') + ''
+const ipOf = (req: PayloadRequest) => clientIp(req)
 
 /** At most 120 calls a minute from one address; kept in memory only. */
 const recent = new Map<string, { n: number; t: number }>()

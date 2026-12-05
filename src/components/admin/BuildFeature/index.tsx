@@ -9,7 +9,7 @@ import './build-feature.scss'
 
 /**
  * "Build a feature": its own admin page (/admin/build-a-feature) that walks the
- * site owner through adding something new with Claude. Linked from the Spine.
+ * site owner through adding something new with Claude. Linked from the menu.
  */
 export function BuildFeatureView({ initPageResult, params, searchParams }: AdminViewServerProps) {
   const { req, permissions, visibleEntities, locale } = initPageResult

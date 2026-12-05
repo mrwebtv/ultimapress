@@ -1,4 +1,5 @@
 import { APIError, type Endpoint, type Payload, type PayloadRequest } from 'payload'
+import { clientIp } from '@/utilities/clientIp'
 
 /** Cloudflare Turnstile: bot protection on forms and comments, when keys are set. */
 
@@ -24,14 +25,14 @@ export async function turnstileKeys(payload: Payload) {
 
 /** Throws when Turnstile is on and the visitor's token is missing or wrong. Staff are never checked. */
 export async function checkTurnstile(req: PayloadRequest) {
-  if (req.user) return
+  if (req.user && (req.user as { collection?: string }).collection === 'users') return
   const { secret } = await turnstileKeys(req.payload)
   if (!secret) return
   const token = String(((req.data || {}) as Record<string, unknown>).turnstileToken || '')
   if (!token) throw new APIError('Please complete the spam check and try again.', 400, null, true)
   const body = new URLSearchParams({ secret, response: token })
-  const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0]
-  if (ip) body.set('remoteip', ip.trim())
+  const ip = clientIp(req)
+  if (ip) body.set('remoteip', ip)
   let ok = false
   try {
     const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {

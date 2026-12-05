@@ -38,6 +38,7 @@ import { Header } from './Header/config'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
+import { isStoreEnabled } from './store/enabled'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -63,11 +64,11 @@ export default buildConfig({
         Icon: '@/components/admin/Icon',
       },
       beforeLogin: ['@/components/BeforeLogin'],
-      // The Spine: UltimaPress's menu (src/components/admin/Spine)
+      // The admin menu: the Sidebar (src/components/admin/Spine)
       Nav: '@/components/admin/Spine#Spine',
       beforeDashboard: ['@/components/BeforeDashboard'],
       views: {
-        // "Build a feature": its own page, linked from the Spine
+        // "Build a feature": its own page, linked from the menu
         buildFeature: {
           Component: '@/components/admin/BuildFeature#BuildFeatureView',
           path: '/build-a-feature',
@@ -115,6 +116,17 @@ export default buildConfig({
           Component: '@/components/admin/Analytics#AnalyticsView',
           path: '/analytics',
           meta: { title: 'Analytics', openGraph: { title: 'Analytics' } },
+        },
+        // Store (only while the Store switch is on): reports, and spreadsheet import / export
+        storeReports: {
+          Component: '@/components/admin/Store/views#StoreReportsView',
+          path: '/store-reports',
+          meta: { title: 'Store reports', openGraph: { title: 'Store reports' } },
+        },
+        storeImportExport: {
+          Component: '@/components/admin/Store/views#StoreImportExportView',
+          path: '/store-import-export',
+          meta: { title: 'Import and export', openGraph: { title: 'Import and export' } },
         },
         // The visual builder: a page full screen, drag and drop (opened from a page)
         visualBuilder: {
@@ -194,6 +206,10 @@ export default buildConfig({
   // Last, so it also covers collections that other plugins add.
   plugins: [...plugins, refreshAfterClaude, activityLogPlugin],
   secret: process.env.PAYLOAD_SECRET,
+  // Reads the Store switch once at start, so the admin menu is right from the first page.
+  onInit: async (payload) => {
+    await isStoreEnabled(payload)
+  },
   sharp,
   // Email (password resets, form notifications). Set SMTP_* in .env to send real email;
   // without it, emails are written to the server log.
@@ -208,7 +224,7 @@ export default buildConfig({
     access: {
       run: ({ req }: { req: PayloadRequest }): boolean => {
         // Allow logged in users to execute this endpoint (default)
-        if (req.user) return true
+        if (req.user && (req.user as { collection?: string }).collection === 'users') return true
 
         const secret = process.env.CRON_SECRET
         if (!secret) return false

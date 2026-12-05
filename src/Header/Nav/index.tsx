@@ -8,10 +8,12 @@ import { CMSLink } from '@/components/Link'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, Menu, SearchIcon, X } from 'lucide-react'
+import { AccountLink, CartLink } from '@/components/Store/CartLink'
 
-export const HeaderNav: React.FC<{ data: HeaderType; showSearch?: boolean }> = ({
+export const HeaderNav: React.FC<{ data: HeaderType; showSearch?: boolean; showCart?: boolean }> = ({
   data,
   showSearch = true,
+  showCart = false,
 }) => {
   const navItems = data?.navItems || []
   const button = data?.button?.label && data?.button?.url ? data.button : null
@@ -63,6 +65,8 @@ export const HeaderNav: React.FC<{ data: HeaderType; showSearch?: boolean }> = (
           </a>
         )}
         {search}
+        {showCart && <AccountLink />}
+        {showCart && <CartLink />}
       </nav>
 
       {/* Phones: the main button stays visible, the rest folds into a menu. */}
@@ -84,6 +88,7 @@ export const HeaderNav: React.FC<{ data: HeaderType; showSearch?: boolean }> = (
           </button>
         )}
         {navItems.length === 0 && search}
+        {showCart && <CartLink />}
       </div>
       {open && (
         <div className="absolute inset-x-0 top-full z-30 px-4 md:hidden">
@@ -103,6 +108,11 @@ export const HeaderNav: React.FC<{ data: HeaderType; showSearch?: boolean }> = (
             {showSearch && (
               <Link className="rounded-md px-3 py-3 text-lg hover:bg-muted" href="/search">
                 Search
+              </Link>
+            )}
+            {showCart && (
+              <Link className="rounded-md px-3 py-3 text-lg hover:bg-muted" href="/account">
+                My account
               </Link>
             )}
           </nav>

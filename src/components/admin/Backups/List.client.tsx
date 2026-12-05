@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 
+import { useConfirm } from '@/components/ConfirmDialog'
 import type { BackupInfo } from '@/siteBackups'
 
 const mb = (b: number) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`)
@@ -17,6 +18,7 @@ export function BackupList({ initial }: { initial: BackupInfo[] }) {
   const [showUpload, setShowUpload] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [password, setPassword] = useState('')
+  const { confirm, dialog } = useConfirm()
 
   const refresh = async () => {
     const r = await fetch('/api/up/backups', { credentials: 'include' })
@@ -75,13 +77,20 @@ export function BackupList({ initial }: { initial: BackupInfo[] }) {
   }
 
   const remove = async (id: string) => {
-    if (!window.confirm('Delete this backup for good?')) return
+    const ok = await confirm({
+      title: 'Delete this backup?',
+      message: 'It is removed from the server for good and cannot be restored afterwards. Your other backups and your site are not changed.',
+      confirmLabel: 'Delete backup',
+      tone: 'danger',
+    })
+    if (!ok) return
     await fetch(`/api/up/backups/${id}`, { method: 'DELETE', credentials: 'include' })
     refresh()
   }
 
   return (
     <div>
+      {dialog}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 20 }}>
         <button type="button" className="btn btn--style-primary btn--size-medium" style={{ margin: 0 }} disabled={Boolean(busy)} onClick={now}>
           {busy === 'now' ? 'Backing up…' : 'Back up now'}

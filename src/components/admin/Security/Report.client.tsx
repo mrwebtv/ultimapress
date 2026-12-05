@@ -2,6 +2,8 @@
 
 import React, { useCallback, useState } from 'react'
 
+import { useConfirm } from '@/components/ConfirmDialog'
+
 import type {
   AddonState,
   SecurityFinding,
@@ -88,8 +90,11 @@ const Finding = ({ f, kind }: { f: SecurityFinding; kind: 'critical' | 'warning'
 
 function CopyForClaude({ text }: { text?: string }) {
   const [copied, setCopied] = useState(false)
+  const { show, dialog } = useConfirm()
   if (!text) return null
   return (
+    <>
+    {dialog}
     <button
       type="button"
       className="btn btn--style-secondary btn--size-small"
@@ -100,12 +105,14 @@ function CopyForClaude({ text }: { text?: string }) {
           setCopied(true)
           setTimeout(() => setCopied(false), 2500)
         } catch {
-          window.prompt('Copy this for Claude:', text)
+          // The browser blocked the clipboard: show the text, selected, ready to copy.
+          await show({ title: 'Copy this for Claude', message: 'Select it all and copy it (Ctrl+C or Cmd+C), then paste it to Claude.', copyText: text })
         }
       }}
     >
       {copied ? 'Copied' : 'Copy for Claude'}
     </button>
+    </>
   )
 }
 
