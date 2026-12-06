@@ -34,6 +34,7 @@ import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { TwoFactorSetup as TwoFactorSetup_88ac03fc2a6ab16591b31f53ee853a7e } from '@/components/admin/TwoFactor/Setup.client'
+import { AcceptDescription as AcceptDescription_f14621f8ed690f95feb4dc46eda65f36 } from '@/components/admin/Terms/AcceptDescription'
 import { NotFoundFix as NotFoundFix_2c84312c2d91efacce142c962691b349 } from '@/components/admin/NotFoundFix'
 import { SpecGroupsLink as SpecGroupsLink_e57bab7e4a9b1e42783de24b2f2078ba } from '@/components/admin/Store/SpecGroupsLink'
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
@@ -104,6 +105,7 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/TwoFactor/Setup.client#TwoFactorSetup": TwoFactorSetup_88ac03fc2a6ab16591b31f53ee853a7e,
+  "@/components/admin/Terms/AcceptDescription#AcceptDescription": AcceptDescription_f14621f8ed690f95feb4dc46eda65f36,
   "@/components/admin/NotFoundFix#NotFoundFix": NotFoundFix_2c84312c2d91efacce142c962691b349,
   "@/components/admin/Store/SpecGroupsLink#SpecGroupsLink": SpecGroupsLink_e57bab7e4a9b1e42783de24b2f2078ba,
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,

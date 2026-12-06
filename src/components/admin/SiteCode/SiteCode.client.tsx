@@ -34,6 +34,18 @@ type Upgrade = {
   autoUpdate?: boolean
   lastAuto?: { at: string; from?: string | null; to?: string | null; ok: boolean; error?: string | null; needsClaude?: boolean } | null
 }
+/** True when version a is newer than b (1.2.0 > 1.1.10). */
+const isNewer = (a: string, b: string) => {
+  const pa = a.replace(/^v/, '').split('.').map(Number)
+  const pb = b.replace(/^v/, '').split('.').map(Number)
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
+  return false
+}
+
+/** A failed automatic update to a version the site has since reached (or passed) is no longer news. */
+const staleAuto = (u: Upgrade) =>
+  Boolean(u.lastAuto && !u.lastAuto.ok && u.lastAuto.to && u.current && !isNewer(u.lastAuto.to, u.current))
+
 type Status = {
   available: boolean
   site?: string
@@ -373,7 +385,7 @@ export function SiteCodeClient() {
               ? 'New versions are installed at night (1 to 5 am, server time), with the same checks. Your features are kept.'
               : 'Or let your site install new versions on its own at night, with the same checks.'}
           </p>
-          {update.lastAuto && (
+          {update.lastAuto && !staleAuto(update) && (
             <p className={`up-code__note${update.lastAuto.ok ? '' : ' up-code__error'}`}>
               {update.lastAuto.ok
                 ? `Updated automatically to ${update.lastAuto.to} on ${when(update.lastAuto.at)}.`

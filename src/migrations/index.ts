@@ -11,6 +11,7 @@ import * as migration_20261114_211632_base_features from './20261114_211632_base
 import * as migration_20261204_222909_store from './20261204_222909_store';
 import * as migration_20261204_234118_remove_menu_style from './20261204_234118_remove_menu_style';
 import * as migration_20261205_001116_delivery_vat from './20261205_001116_delivery_vat';
+import * as migration_20261206_201245_terms_acceptance from './20261206_201245_terms_acceptance';
 
 export const migrations = [
   {
@@ -76,6 +77,11 @@ export const migrations = [
   {
     up: migration_20261205_001116_delivery_vat.up,
     down: migration_20261205_001116_delivery_vat.down,
-    name: '20261205_001116_delivery_vat'
+    name: '20261205_001116_delivery_vat',
+  },
+  {
+    up: migration_20261206_201245_terms_acceptance.up,
+    down: migration_20261206_201245_terms_acceptance.down,
+    name: '20261206_201245_terms_acceptance'
   },
 ];

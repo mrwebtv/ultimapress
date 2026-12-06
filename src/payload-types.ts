@@ -655,12 +655,15 @@ export interface User {
   /**
    * Administrator: everything. Editor: all content. Author: their own posts and media.
    */
-  role: 'admin' | 'editor' | 'author';
+  role?: ('admin' | 'editor' | 'author') | null;
   photo?: (number | null) | Media;
   bio?: string | null;
   twoFactorEnabled?: boolean | null;
   twoFactorSecret?: string | null;
   twoFactorPending?: string | null;
+  acceptTerms?: boolean | null;
+  termsAcceptedAt?: string | null;
+  termsVersion?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -4545,6 +4548,9 @@ export interface UsersSelect<T extends boolean = true> {
   twoFactorEnabled?: T;
   twoFactorSecret?: T;
   twoFactorPending?: T;
+  acceptTerms?: T;
+  termsAcceptedAt?: T;
+  termsVersion?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

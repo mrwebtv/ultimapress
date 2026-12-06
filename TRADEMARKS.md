@@ -1,7 +1,7 @@
 # UltimaPress name and logo
 
 "UltimaPress", "Mr Web", the UP logo and the Mr Web logo belong to Everything
-Custom-built Limited, trading as Mr Web. They are not covered by the licence that lets
+Custom-built Limited, a company registered in Ireland. They are not covered by the licence that lets
 you use the code.
 
 **You can:**

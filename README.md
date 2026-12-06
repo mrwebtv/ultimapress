@@ -21,6 +21,8 @@
   <img alt="License" src="https://img.shields.io/badge/license-UltimaPress%20Licence-F21CD9">
 </p>
 
+<p align="center"><sub>Free, self-hosted software, provided as is. Using it means accepting the <a href="TERMS.md">Terms and Conditions</a> and the <a href="LICENSE">UltimaPress Licence</a>.</sub></p>
+
 ---
 
 Pages, a blog, menus, SEO, forms, comments, roles and a WordPress importer are all built in.
@@ -30,6 +32,7 @@ open the project in Claude and describe it; Claude builds it straight into your 
 ## Contents
 
 - [Online store (built in, off by default)](#online-store-built-in-off-by-default)
+- [What's new in 1.2.2](#whats-new-in-122)
 - [What's new in 1.2.1](#whats-new-in-121)
 - [What's new in 1.2](#whats-new-in-12)
 - [What's new in 1.1.4](#whats-new-in-114)
@@ -62,9 +65,6 @@ the admin. While it is off nothing about the shop shows anywhere, on the site or
 admin, and every shop address answers "not found". Your shop data is kept, so switching it
 back on brings everything back. The first time you switch it on, the store emails, the usual
 tax classes and one "Everywhere" delivery zone are made for you.
-
-It is built on Payload's own ecommerce plugin (`@payloadcms/plugin-ecommerce`, pinned to
-3.93.0), with everything the plugin does not cover built in (`src/store/`).
 
 **Products**
 - Simple, variable, grouped, digital download, bundle and external (affiliate) products
@@ -119,6 +119,16 @@ It is built on Payload's own ecommerce plugin (`@payloadcms/plugin-ecommerce`, p
 
 Shop addresses: `/shop`, `/shop/category/…`, `/shop/brand/…`, `/product/…`, `/cart`,
 `/checkout`, `/account`, `/wishlist`, `/compare`.
+
+## What's new in 1.2.2
+
+**Admin setup form**
+- The setup screen no longer asks for a role (the first account is always the administrator), a profile photo or a bio: those are on your account page
+- The setup screen asks you to accept the UltimaPress Terms and Conditions and Licence, and records when they were accepted. The full texts are built in and open in a window on the form
+- The Terms and Conditions are now in the repository as `TERMS.md`
+
+**Fixes**
+- Site code no longer shows an old "automatic update needs Claude" message once the site is already on that version or newer
 
 ## What's new in 1.2.1
 
@@ -744,8 +754,9 @@ MIT licensed; see `NOTICES.md`.
 
 UltimaPress is free to use under the UltimaPress Licence: build and sell sites with it
 freely, and credit "UltimaPress by Mr Web" in any video, post, course or product about it.
-See `LICENSE`. The UltimaPress name and logo are covered in `TRADEMARKS.md`.
+See `LICENSE`. The UltimaPress name and logo are covered in `TRADEMARKS.md`, and the
+Terms and Conditions in `TERMS.md`.
 
 ---
 
-<sub>No warranty, no liability. UltimaPress is free software, provided "as is" under the UltimaPress Licence. You run it on your own server at your own risk. To the fullest extent permitted by law, David Garray, Mr Web and the associated business Everything Custom-built Limited cannot be held liable for any loss or damage that comes from installing or using it, including a website that breaks, goes offline, is hacked or loses data, failed updates or features, lost revenue, and claims from your own clients or visitors. Backups, security, updates, your content and the laws that apply to your website are your responsibility. There is no obligation to provide support. Full terms: <a href="https://ultimapress.com/terms.html">ultimapress.com/terms.html</a>.</sub>
+<sub>UltimaPress is free, self-hosted software provided as is, without warranty of any kind. Full terms: <a href="TERMS.md">Terms and Conditions</a>.</sub>

@@ -1,8 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import { ValidationError, type CollectionConfig } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
 import { useSecureCookies } from '../../utilities/secureCookies'
 import { isAdmin, isAdminFieldLevel, isAdminOrSelf } from '../../access/roles'
+import { TERMS_ACCEPT_CONTEXT, TERMS_VERSION } from '../../utilities/terms'
 import { noLoginAfterReset, requireTwoFactor } from '../../security/twoFactor'
 
 export const Users: CollectionConfig = {
@@ -54,6 +55,8 @@ export const Users: CollectionConfig = {
         position: 'sidebar',
         description:
           'Administrator: everything. Editor: all content. Author: their own posts and media.',
+        // Not on the setup screen (nobody is logged in there): the first account is always the administrator.
+        condition: (_data, _siblingData, { user }) => Boolean(user),
       },
     },
     {
@@ -61,10 +64,13 @@ export const Users: CollectionConfig = {
       label: 'Profile photo',
       type: 'upload',
       relationTo: 'media',
+      // Not on the setup screen: there is no media to choose from yet. Set it later on the account page.
+      admin: { condition: (_d, _s, { user }) => Boolean(user) },
     },
     {
       name: 'bio',
       type: 'textarea',
+      admin: { condition: (_d, _s, { user }) => Boolean(user) },
     },
     // Two-factor login: changed only through /api/up/2fa/*, never through a normal save.
     {
@@ -91,19 +97,65 @@ export const Users: CollectionConfig = {
       type: 'ui',
       admin: { components: { Field: '@/components/admin/TwoFactor/Setup.client#TwoFactorSetup' } },
     },
+    // Terms and Conditions: ticked on the setup screen, which records when and which version.
+    {
+      name: 'acceptTerms',
+      label: 'I have read and accept the UltimaPress Terms and Conditions and the UltimaPress Licence',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        // Only on the setup screen, where nobody is logged in yet.
+        condition: (_data, _siblingData, { user }) => !user,
+        components: { Description: '@/components/admin/Terms/AcceptDescription#AcceptDescription' },
+      },
+      validate: (value: boolean | null | undefined, { req }: { req?: { user?: unknown } }) =>
+        req?.user || value === true ? true : 'Please accept the Terms and Conditions to continue.',
+    },
+    {
+      name: 'termsAcceptedAt',
+      label: 'Terms accepted',
+      type: 'date',
+      admin: { position: 'sidebar', readOnly: true, date: { pickerAppearance: 'dayAndTime' }, condition: (_d, _s, { user }) => Boolean(user) },
+    },
+    {
+      name: 'termsVersion',
+      label: 'Terms version accepted',
+      type: 'text',
+      admin: { position: 'sidebar', readOnly: true, condition: (_d, _s, { user }) => Boolean(user) },
+    },
   ],
   hooks: {
     beforeLogin: [requireTwoFactor],
     afterOperation: [noLoginAfterReset],
     beforeChange: [
       // The first account ever created is the site administrator.
-      async ({ data, operation, req }) => {
+      async ({ data, operation, req, originalDoc, context }) => {
+        let firstAccount = false
         if (operation === 'create') {
           const { totalDocs } = await req.payload.count({
             collection: 'users',
             overrideAccess: true,
           })
-          if (totalDocs === 0) data.role = 'admin'
+          firstAccount = totalDocs === 0
+          if (firstAccount) data.role = 'admin'
+        }
+        // Terms acceptance is only recorded by the setup screen (the first account ticking the box).
+        // A normal save keeps what was there.
+        if (!context?.[TERMS_ACCEPT_CONTEXT]) {
+          if (firstAccount) {
+            if (data.acceptTerms !== true) {
+              throw new ValidationError({
+                collection: 'users',
+                errors: [{ message: 'Please accept the Terms and Conditions to continue.', path: 'acceptTerms' }],
+              })
+            }
+            data.termsAcceptedAt = new Date().toISOString()
+            data.termsVersion = TERMS_VERSION
+          } else {
+            data.acceptTerms = originalDoc?.acceptTerms ?? false
+            data.termsAcceptedAt = originalDoc?.termsAcceptedAt ?? null
+            data.termsVersion = originalDoc?.termsVersion ?? null
+          }
         }
         return data
       },
