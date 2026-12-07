@@ -1,4 +1,5 @@
 import type { Payload, Where } from 'payload'
+import { planKey, planLabel, productSubscription } from './subscriptions/plans'
 
 import { currencyInfo, toMinor, type CurrencyInfo } from './engine/money'
 import { stockStatus, unitPrice } from './engine/pricing'
@@ -79,6 +80,15 @@ export type ProductView = ProductCard & {
   dimensions: string
   isGiftCard: boolean
   priceSuffix: string
+  /** Subscription offer (Product > Subscription), or null for one-off products. */
+  subscription: {
+    only: boolean
+    plans: { key: string; label: string }[]
+    discountPercent: number
+    trialDays: number
+    signUpFee: number
+    length: number
+  } | null
 }
 
 export const img = (m: unknown): Img | null => {
@@ -284,6 +294,18 @@ export async function productView(payload: Payload, product: Doc, ctx: ViewConte
       choices: ((o.choices as unknown as Doc[]) || []).map((c) => ({ label: String(c.label || ''), extraPrice: m(c.extraPrice ?? o.extraPrice) })),
     })),
     tierPrices: ((product.tierPrices as unknown as Doc[]) || []).map((t) => ({ minQty: Number(t.minQty || 0), type: String(t.type), value: t.type === 'fixed' ? m(t.value) : Number(t.value || 0) })),
+    subscription: (() => {
+      const sub = productSubscription(product, m)
+      if (sub.mode === 'none') return null
+      return {
+        only: sub.mode === 'only',
+        plans: sub.plans.map((p) => ({ key: planKey(p), label: planLabel(p) })),
+        discountPercent: sub.discountPercent,
+        trialDays: sub.trialDays,
+        signUpFee: sub.signUpFee,
+        length: sub.length,
+      }
+    })(),
     grouped,
     bundle: ((product.bundleItems as unknown as Doc[]) || []).map((b) => ({ title: String((b.product as unknown as Doc)?.title || ''), slug: String((b.product as unknown as Doc)?.slug || ''), quantity: Number(b.quantity || 1) })),
     specs,

@@ -211,6 +211,21 @@ export const StoreSettings: GlobalConfig = {
           ],
         },
         {
+          label: 'Subscriptions',
+          description: 'Products are sold as subscriptions from their Subscription tab. Renewals are charged with Stripe (cards and other saved methods) or paid by the customer each time (bank transfer, cash on delivery).',
+          fields: [
+            {
+              name: 'subscriptionReminderDays',
+              label: 'Remind customers before each order (days)',
+              type: 'number',
+              min: 0,
+              max: 30,
+              defaultValue: 3,
+              admin: { description: 'An email with a link to skip or change the order. 0 = no reminder.' },
+            },
+          ],
+        },
+        {
           label: 'Tax',
           fields: [
             { name: 'enableTax', label: 'Charge tax', type: 'checkbox', defaultValue: true },
@@ -370,6 +385,7 @@ export type StoreSettingsData = {
   codTitle?: string | null
   codInstructions?: string | null
   codFee?: number | null
+  subscriptionReminderDays?: number | null
   enableTax?: boolean | null
   pricesIncludeTax?: boolean | null
   displayPrices?: 'incl' | 'excl' | null
@@ -443,12 +459,8 @@ export function publicStoreSettings(s: StoreSettingsData) {
     taxSuffix: s.taxSuffix ?? '',
     rewardsEnabled: Boolean(s.rewardsEnabled),
     weightUnit: s.weightUnit || 'kg',
-    payments: {
-      stripe: Boolean(s.stripeEnabled && s.stripeSecretKey) ? s.stripeTitle || 'Card' : null,
-      paypal: Boolean(s.paypalEnabled && s.paypalClientId && s.paypalSecret) ? s.paypalTitle || 'PayPal' : null,
-      bank: s.bankEnabled ? s.bankTitle || 'Bank transfer' : null,
-      cod: s.codEnabled ? s.codTitle || 'Cash on delivery' : null,
-    },
+    /** Filled in by /api/store/config from the payment connectors (src/store/payments). */
+    payments: {} as Record<string, string>,
   }
 }
 

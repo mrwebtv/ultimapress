@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import './confirm.scss'
 
@@ -70,7 +71,9 @@ export function useConfirm() {
     [],
   )
 
-  const dialog = pending ? <ConfirmDialog options={pending.options} onDone={finish} /> : null
+  // In its own place on the page: inside Payload's edit form, the dialog's own form would
+  // submit the document instead of confirming.
+  const dialog = pending && typeof document !== 'undefined' ? createPortal(<ConfirmDialog options={pending.options} onDone={finish} />, document.body) : null
   return { confirm, ask, show, dialog }
 }
 

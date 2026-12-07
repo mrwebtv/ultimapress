@@ -2,6 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { couponError, type Coupon, type CouponLine } from './engine/coupons'
 import { currencyInfo, toMinor, type CurrencyInfo } from './engine/money'
+import { linePlan, planKey, planLabel, productSubscription, subscriptionUnitPrice } from './subscriptions/plans'
 import { checkQuantity, resolveOptions, unitPrice, type ChosenOption, type CustomOption, type ResolvedOption } from './engine/pricing'
 import { shippingRates, type ShippingRate, type ShippingZone } from './engine/shipping'
 import { computeTotals, deliveryCharge, type Totals, type TotalsLine } from './engine/totals'
@@ -18,6 +19,8 @@ export type QuoteItem = {
   variant?: ID | null
   quantity: number
   options?: ChosenOption[] | null
+  /** Subscription schedule chosen for this line ("1:month"), when the product offers one. */
+  plan?: string | null
 }
 
 export type QuoteInput = {
@@ -32,6 +35,8 @@ export type QuoteInput = {
   giftCardCodes?: string[]
   pointsToUse?: number
   paymentMethod?: string | null
+  /** A subscription renewal: no trial, no sign-up fee. */
+  renewal?: boolean
   req?: PayloadRequest
 }
 
@@ -60,6 +65,13 @@ export type QuoteLine = {
   categoryIds: ID[]
   error: string | null
   backorder: boolean
+  /** Subscription lines: the schedule ("1:month") and what each later payment costs per item. */
+  plan: string | null
+  planLabel: string | null
+  renewalUnitPrice: number | null
+  trialDays: number
+  /** Subscribe & Save: the schedules the product offers and the subscriber price, for the basket. */
+  subscribeOptions: { plans: { key: string; label: string }[]; discountPercent: number; only: boolean } | null
 }
 
 export type Quote = {
@@ -299,7 +311,15 @@ export async function buildQuote(payload: Payload, input: QuoteInput): Promise<Q
     const backorder =
       Boolean(stockSource.manageStock) && Number(stockSource.inventory || 0) < quantity && stockSource.backorders === 'notify'
 
-    const unit = priced.unit + opts.extra
+    let unit = priced.unit + opts.extra
+    const sub = productSubscription(product, m)
+    const plan = linePlan(sub, item.plan)
+    let renewalUnitPrice: number | null = null
+    if (plan) {
+      const p = subscriptionUnitPrice(unit, sub)
+      renewalUnitPrice = p.renewal
+      unit = input.renewal ? p.renewal : p.first
+    }
     const gallery = (variant?.images as unknown[])?.length ? (variant?.images as unknown[]) : ((product.gallery as unknown[]) || [])
     lines.push({
       id: item.id,
@@ -326,6 +346,14 @@ export async function buildQuote(payload: Payload, input: QuoteInput): Promise<Q
       categoryIds: ((product.categories as unknown[]) || []).map(idOf),
       error,
       backorder,
+      plan: plan ? planKey(plan) : null,
+      planLabel: plan ? planLabel(plan) : null,
+      renewalUnitPrice,
+      trialDays: plan && !input.renewal ? sub.trialDays : 0,
+      subscribeOptions:
+        sub.mode === 'none'
+          ? null
+          : { plans: sub.plans.map((x) => ({ key: planKey(x), label: planLabel(x) })), discountPercent: sub.discountPercent, only: sub.mode === 'only' },
     })
   }
   for (const l of lines) if (l.error) errors.push(l.error)

@@ -37,6 +37,8 @@ import { TwoFactorSetup as TwoFactorSetup_88ac03fc2a6ab16591b31f53ee853a7e } fro
 import { AcceptDescription as AcceptDescription_f14621f8ed690f95feb4dc46eda65f36 } from '@/components/admin/Terms/AcceptDescription'
 import { NotFoundFix as NotFoundFix_2c84312c2d91efacce142c962691b349 } from '@/components/admin/NotFoundFix'
 import { SpecGroupsLink as SpecGroupsLink_e57bab7e4a9b1e42783de24b2f2078ba } from '@/components/admin/Store/SpecGroupsLink'
+import { PaymentMethodCell as PaymentMethodCell_2455a24c9bbb554cc240544a1801ec16 } from '@/components/admin/Store/PaymentMethod'
+import { PaymentMethodField as PaymentMethodField_2455a24c9bbb554cc240544a1801ec16 } from '@/components/admin/Store/PaymentMethod'
 import { VariantOptionsSelector as VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb } from '@payloadcms/plugin-ecommerce/rsc'
 import { GenerateVariants as GenerateVariants_3c89a7d70a5493cef57cd1d70dd8013a } from '@/components/admin/Store/GenerateVariants'
 import { PriceCell as PriceCell_e27bf7b8cc50640dcdd584767b8eac3c } from '@payloadcms/plugin-ecommerce/client'
@@ -108,6 +110,8 @@ export const importMap = {
   "@/components/admin/Terms/AcceptDescription#AcceptDescription": AcceptDescription_f14621f8ed690f95feb4dc46eda65f36,
   "@/components/admin/NotFoundFix#NotFoundFix": NotFoundFix_2c84312c2d91efacce142c962691b349,
   "@/components/admin/Store/SpecGroupsLink#SpecGroupsLink": SpecGroupsLink_e57bab7e4a9b1e42783de24b2f2078ba,
+  "@/components/admin/Store/PaymentMethod#PaymentMethodCell": PaymentMethodCell_2455a24c9bbb554cc240544a1801ec16,
+  "@/components/admin/Store/PaymentMethod#PaymentMethodField": PaymentMethodField_2455a24c9bbb554cc240544a1801ec16,
   "@payloadcms/plugin-ecommerce/rsc#VariantOptionsSelector": VariantOptionsSelector_b91672ccd6e8b071c11142ab941fedfb,
   "@/components/admin/Store/GenerateVariants#GenerateVariants": GenerateVariants_3c89a7d70a5493cef57cd1d70dd8013a,
   "@payloadcms/plugin-ecommerce/client#PriceCell": PriceCell_e27bf7b8cc50640dcdd584767b8eac3c,

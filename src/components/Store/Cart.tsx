@@ -159,6 +159,31 @@ export function LineItem({ line, currency, editable = true }: { line: Line; curr
           {line.onSale && line.regularPrice > line.unitPrice && <s className="ml-2">{formatMoney(line.regularPrice, currency)}</s>}
           {line.backorder && ' · on backorder'}
         </span>
+        {line.plan && !(editable && line.subscribeOptions && !line.subscribeOptions.only) && (
+          <span className="text-sm">
+            Subscription, {line.planLabel}
+            {line.trialDays > 0 ? ` · ${line.trialDays}-day free trial` : ''}
+            {line.renewalUnitPrice !== null && line.renewalUnitPrice !== line.unitPrice ? ` · then ${formatMoney(line.renewalUnitPrice, currency)} each` : ''}
+          </span>
+        )}
+        {editable && line.subscribeOptions && !line.subscribeOptions.only && (
+          <label className="flex items-center gap-2 text-sm">
+            <select
+              aria-label="One-off or subscription"
+              className="rounded-[var(--radius)] border border-border bg-background px-2 py-1"
+              value={line.plan || ''}
+              disabled={busy}
+              onChange={(e) => storeApi('cart/item', { itemId: line.id, plan: e.target.value })}
+            >
+              <option value="">One-off purchase</option>
+              {line.subscribeOptions.plans.map((p: { key: string; label: string }) => (
+                <option key={p.key} value={p.key}>
+                  Subscribe{line.subscribeOptions.discountPercent ? ` & save ${line.subscribeOptions.discountPercent}%` : ''}, {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {line.error && <span className="text-sm" style={{ color: 'var(--destructive, #b91c1c)' }}>{line.error}</span>}
         {editable ? (
           <div className="mt-1 flex items-center gap-3">

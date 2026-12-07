@@ -1,6 +1,7 @@
 import { Field } from 'payload'
 
 export const searchFields: Field[] = [
+  { name: 'membersOnly', type: 'checkbox', defaultValue: false, index: true, admin: { readOnly: true } },
   {
     name: 'slug',
     type: 'text',

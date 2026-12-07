@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { paymentConnector } from './payments'
 import type { Payload, PayloadRequest, Where } from 'payload'
 
 import { toCsv, parseCsv } from './csv'
@@ -224,7 +225,7 @@ export async function importCsv(payload: Payload, kind: Kind, text: string, req?
             createdVia: 'import',
             status: statuses.includes(r.status) ? r.status : 'completed',
             paymentStatus: ['unpaid', 'paid', 'partially_refunded', 'refunded'].includes(r.payment_status) ? r.payment_status : 'paid',
-            paymentMethod: ['stripe', 'paypal', 'bank', 'cod', 'free', 'manual'].includes(r.payment_method) ? r.payment_method : 'manual',
+            paymentMethod: ['free', 'manual'].includes(r.payment_method) || paymentConnector(r.payment_method) ? r.payment_method : 'manual',
             customerName: r.customer_name,
             customerEmail: (r.email || '').toLowerCase() || undefined,
             customerPhone: r.phone,

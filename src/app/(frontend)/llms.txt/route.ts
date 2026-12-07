@@ -1,3 +1,5 @@
+import type { Where } from 'payload'
+import { notMembersOnly } from '@/fields/membersOnly'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { unstable_cache } from 'next/cache'
@@ -17,7 +19,8 @@ const build = unstable_cache(
     const payload = await getPayload({ config: configPromise })
     const site = getServerSideURL()
     const clean = (t?: string | null) => (t || '').replace(/\s+/g, ' ').trim()
-    const visible = { _status: { equals: 'published' }, 'meta.noindex': { not_equals: true } } as const
+    // Members-only pages and posts stay out.
+    const visible: Where = { and: [{ _status: { equals: 'published' } }, { 'meta.noindex': { not_equals: true } }, notMembersOnly] }
 
     const [pages, posts] = await Promise.all([
       payload.find({

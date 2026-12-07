@@ -17,12 +17,12 @@ export const STORE_PAGES = {
 export type StorePage = keyof typeof STORE_PAGES
 
 export const STORE_MENU: { heading: string; items: string[] }[] = [
-  { heading: 'Sales', items: ['orders', 'return-requests', 'customers', 'product-reviews', 'reports', 'view-shop'] },
+  { heading: 'Sales', items: ['orders', 'subscriptions', 'return-requests', 'customers', 'product-reviews', 'reports', 'view-shop'] },
   {
     heading: 'Catalogue',
     items: ['products', 'product-categories', 'brands', 'product-tags', 'variantTypes', 'spec-attributes', 'product-files'],
   },
-  { heading: 'Marketing', items: ['coupons', 'gift-cards', 'reward-transactions', 'customer-groups'] },
+  { heading: 'Marketing', items: ['coupons', 'gift-cards', 'reward-transactions', 'customer-groups', 'membership-plans', 'memberships'] },
   { heading: 'Stock', items: ['stock-movements', 'suppliers', 'purchase-orders', 'import'] },
   { heading: 'Store records', items: ['transactions', 'carts', 'download-grants', 'customer-uploads'] },
   {

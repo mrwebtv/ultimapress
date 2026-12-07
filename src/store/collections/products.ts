@@ -451,6 +451,105 @@ export const productsOverride = ({ defaultCollection }: { defaultCollection: Col
     ],
   }
 
+  const subscriptionTab: Tab = {
+    label: 'Subscription',
+    admin: { condition: (data) => ['simple', 'variable', 'digital', undefined, null, ''].includes(data?.productType) },
+    description: 'Sell this product as a subscription: delivered or charged again on a schedule until the customer cancels.',
+    fields: [
+      {
+        name: 'subscription',
+        type: 'group',
+        label: false,
+        fields: [
+          {
+            name: 'mode',
+            label: 'Sold as',
+            type: 'radio',
+            defaultValue: 'none',
+            options: [
+              { label: 'One-off purchase only', value: 'none' },
+              { label: 'Subscription only (memberships, boxes, software…)', value: 'only' },
+              { label: 'One-off or Subscribe & Save (the customer chooses)', value: 'optional' },
+            ],
+          },
+          {
+            name: 'plans',
+            label: 'How often',
+            type: 'array',
+            labels: { singular: 'Schedule', plural: 'Schedules' },
+            admin: {
+              condition: (_, s) => s?.mode === 'only' || s?.mode === 'optional',
+              description: 'The customer picks one. Empty = every month.',
+              initCollapsed: false,
+            },
+            maxRows: 8,
+            fields: [
+              {
+                type: 'row',
+                fields: [
+                  { name: 'every', label: 'Every', type: 'number', min: 1, max: 365, defaultValue: 1, required: true, admin: { width: '30%' } },
+                  {
+                    name: 'unit',
+                    type: 'select',
+                    defaultValue: 'month',
+                    required: true,
+                    options: [
+                      { label: 'Day(s)', value: 'day' },
+                      { label: 'Week(s)', value: 'week' },
+                      { label: 'Month(s)', value: 'month' },
+                      { label: 'Year(s)', value: 'year' },
+                    ],
+                    admin: { width: '40%' },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'row',
+            admin: { condition: (_, s) => s?.mode === 'only' || s?.mode === 'optional' },
+            fields: [
+              {
+                name: 'discountPercent',
+                label: 'Subscriber discount (%)',
+                type: 'number',
+                min: 0,
+                max: 90,
+                admin: { width: '33%', description: 'Off every subscription order, e.g. 10.' },
+              },
+              {
+                name: 'length',
+                label: 'Ends after (payments)',
+                type: 'number',
+                min: 1,
+                admin: { width: '33%', description: 'Empty = until the customer cancels.' },
+              },
+            ],
+          },
+          {
+            type: 'row',
+            admin: { condition: (_, s) => s?.mode === 'only' },
+            fields: [
+              { name: 'trialDays', label: 'Free trial (days)', type: 'number', min: 0, max: 365, admin: { width: '33%', description: 'Empty = no trial.' } },
+              priceField('signUpFee', 'Sign-up fee', { admin: { width: '33%', description: 'Charged once, with the first order.' } }),
+            ],
+          },
+          {
+            name: 'membershipPlans',
+            label: 'Gives access to',
+            type: 'relationship',
+            relationTo: 'membership-plans',
+            hasMany: true,
+            admin: {
+              description:
+                'Members-only pages and posts for these membership plans open while the customer has this product (for subscriptions: while the subscription is active).',
+            },
+          },
+        ],
+      },
+    ],
+  }
+
   const linkedTab: Tab = {
     label: 'Linked products',
     fields: [
@@ -509,7 +608,7 @@ export const productsOverride = ({ defaultCollection }: { defaultCollection: Col
     defaultPopulate: { title: true, slug: true, gallery: true, priceFrom: true, priceTo: true, productType: true },
     fields: [
       { name: 'title', type: 'text', required: true },
-      { type: 'tabs', tabs: [generalTab, variationsTab, stockTab, optionsTab, pricingTab, downloadsTab, linkedTab, specsTab, seoTab()] },
+      { type: 'tabs', tabs: [generalTab, variationsTab, stockTab, optionsTab, pricingTab, downloadsTab, subscriptionTab, linkedTab, specsTab, seoTab()] },
       { name: 'categories', type: 'relationship', relationTo: 'product-categories', hasMany: true, index: true, admin: { position: 'sidebar' } },
       { name: 'brand', type: 'relationship', relationTo: 'brands', index: true, admin: { position: 'sidebar' } },
       { name: 'tags', type: 'relationship', relationTo: 'product-tags', hasMany: true, admin: { position: 'sidebar' } },

@@ -1,3 +1,4 @@
+import { notMembersOnly } from '@/fields/membersOnly'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
@@ -20,7 +21,7 @@ export async function GET() {
   const site = getServerSideURL()
   const { docs } = await payload.find({
     collection: 'posts',
-    where: { _status: { equals: 'published' } },
+    where: { and: [{ _status: { equals: 'published' } }, notMembersOnly] },
     sort: '-publishedAt',
     limit: 20,
     depth: 0,

@@ -53,3 +53,29 @@ describe('uploads that still have update conflicts', () => {
     expect(filesWithConflictMarkers(dir)).toEqual(['src/a.ts'])
   })
 })
+
+describe("the site's own features (src/features/)", () => {
+  const run = (base: Record<string, string>, ours: Record<string, string>, theirs: Record<string, string>) => {
+    const out = path.join(os.tmpdir(), `up-merge-features-${Date.now()}-${Math.random()}`)
+    const r = mergeSites({ base: tree(base), ours: tree(ours), theirs: tree(theirs), out, baseVersion: '1.2.3', newVersion: '1.2.4' })
+    return { r, read: (rel: string) => fs.readFileSync(path.join(out, rel), 'utf8') }
+  }
+  it("keeps the site's list, even if UltimaPress's blank one changed", () => {
+    const { r, read } = run(
+      { 'src/features/index.ts': 'blank\n' },
+      { 'src/features/index.ts': 'my events\n' },
+      { 'src/features/index.ts': 'new blank\n' },
+    )
+    expect(r.conflicts).toEqual([])
+    expect(read('src/features/index.ts')).toBe('my events\n')
+  })
+  it('adds the blank list to a site that never had one', () => {
+    const { r, read } = run({ 'src/x.ts': 'x\n' }, { 'src/x.ts': 'x\n' }, { 'src/x.ts': 'x\n', 'src/features/index.ts': 'blank\n' })
+    expect(r.conflicts).toEqual([])
+    expect(read('src/features/index.ts')).toBe('blank\n')
+  })
+  it('asks when a site made its own src/features/index.ts before UltimaPress shipped one', () => {
+    const { r } = run({}, { 'src/features/index.ts': 'mine\n' }, { 'src/features/index.ts': 'blank\n' })
+    expect(r.conflicts.map((c: { file: string }) => c.file)).toEqual(['src/features/index.ts'])
+  })
+})

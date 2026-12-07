@@ -101,7 +101,7 @@ export async function sendStoreEmail(
       account_link: `${base}/account`,
       ...opts.vars,
     }
-    for (const k of ['admin_link', 'link', 'order_link', 'cart_link', 'reset_link']) {
+    for (const k of ['admin_link', 'link', 'order_link', 'cart_link', 'reset_link', 'subscriptions_link']) {
       if (vars[k] && vars[k].startsWith('/')) vars[k] = base + vars[k]
     }
     const subject = renderTemplate(custom?.subject || def.subject, vars, false).slice(0, 250)

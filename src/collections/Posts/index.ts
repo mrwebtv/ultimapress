@@ -1,3 +1,4 @@
+import { membersContentRead, membersOnlyFields } from '@/fields/membersOnly'
 import { seoExtraFields } from '@/fields/seoExtras'
 import type { CollectionConfig } from 'payload'
 
@@ -88,6 +89,7 @@ export const Posts: CollectionConfig<'posts'> = {
             {
               name: 'content',
               type: 'richText',
+              access: { read: membersContentRead },
               editor: lexicalEditor({
                 features: ({ rootFeatures }) => {
                   return [
@@ -218,6 +220,7 @@ export const Posts: CollectionConfig<'posts'> = {
         ],
       },
     },
+    ...membersOnlyFields(),
     {
       name: 'authors',
       type: 'relationship',

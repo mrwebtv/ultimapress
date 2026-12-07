@@ -17,6 +17,7 @@ import { SplitBlock } from '@/blocks/Split/Component'
 import { DesignBlock } from '@/blocks/Design/Component'
 import { StatsBlock } from '@/blocks/Stats/Component'
 import { LoopGridBlock } from '@/blocks/LoopGrid/Component'
+import { featureBlockComponents } from '@/features/blocks'
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -34,6 +35,8 @@ const blockComponents = {
   design: DesignBlock,
   stats: StatsBlock,
   loopGrid: LoopGridBlock,
+  // The site's own blocks (src/features/blocks.tsx)
+  ...featureBlockComponents,
 }
 
 /** Some blocks sit on a full-width band so a long page has rhythm instead of one white column. */

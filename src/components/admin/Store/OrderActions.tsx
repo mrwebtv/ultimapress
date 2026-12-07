@@ -1,18 +1,18 @@
 'use client'
 
 import { useDocumentInfo, useFormFields } from '@payloadcms/ui'
-import React, { useMemo, useState } from 'react'
-
-import { useConfirm } from '@/components/ConfirmDialog'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { rowsFromForm } from './formRows'
+import './refund.scss'
 
 type Item = { id?: string; title?: string; quantity?: number; refundedQty?: number; total?: number }
 
 const DECIMALS: Record<string, number> = { JPY: 0, KRW: 0, HUF: 0, ISK: 0, CLP: 0 }
 
 /** Order screen: invoice, packing slip, resend the confirmation and refunds (partial or full). */
-export function OrderActions() {
+export function OrderActions({ refundable = { stripe: 'Stripe', paypal: 'PayPal' } }: { refundable?: Record<string, string> }) {
   const { id } = useDocumentInfo()
   // An array field's own value in the form is its number of rows, not the rows: build the
   // rows from the form's fields (items.0.title, items.0.quantity…).
@@ -23,6 +23,7 @@ export function OrderActions() {
   const currency = String(useFormFields(([f]) => f.currency?.value) || 'EUR')
   const method = String(useFormFields(([f]) => f.paymentMethod?.value) || '')
   const paymentStatus = String(useFormFields(([f]) => f.paymentStatus?.value) || '')
+  const orderNumber = String(useFormFields(([f]) => f.orderNumber?.value) || id || '')
   const decimals = DECIMALS[currency] ?? 2
   const fmt = (minor: number) => {
     try {
@@ -37,10 +38,10 @@ export function OrderActions() {
   const [custom, setCustom] = useState('')
   const [reason, setReason] = useState('')
   const [restock, setRestock] = useState(true)
-  const [gateway, setGateway] = useState(method === 'stripe' || method === 'paypal')
+  const provider = (refundable[method] || 'the payment provider').replace(/^Card \((.+)\)$/, '$1')
+  const [gateway, setGateway] = useState(Boolean(refundable[method]))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null)
-  const { confirm, dialog } = useConfirm()
 
   const left = amount - refunded
   const fromItems = useMemo(
@@ -64,37 +65,19 @@ export function OrderActions() {
     setMessage(r.ok ? { text: 'Confirmation sent again.' } : { text: b.error || 'Could not send it.', bad: true })
   }
 
+  const chosen = items.filter((i) => (qty[String(i.id)] || 0) > 0)
+  const viaProvider = gateway && Boolean(refundable[method])
+
+  const close = () => {
+    if (busy) return
+    setOpen(false)
+    setMessage(null)
+  }
+
   const refund = async () => {
     if (!(refundAmount > 0)) return setMessage({ text: 'Choose items or type an amount.', bad: true })
-    // Say exactly what will happen before doing it.
-    const chosen = items.filter((i) => (qty[String(i.id)] || 0) > 0)
-    const provider = method === 'paypal' ? 'PayPal' : 'Stripe'
-    const viaProvider = gateway && (method === 'stripe' || method === 'paypal')
-    const details: React.ReactNode[] = [
-      chosen.length
-        ? `Items: ${chosen.map((i) => `${qty[String(i.id)]} × ${i.title || 'item'}`).join(', ')}`
-        : 'No items chosen: an amount only',
-      chosen.length
-        ? restock
-          ? 'Stock: these items go back in stock'
-          : 'Stock: not changed (the items do not go back in stock)'
-        : 'Stock: not changed',
-      viaProvider
-        ? `Money: sent back to the customer through ${provider}`
-        : method === 'stripe' || method === 'paypal'
-          ? `Money: not sent through ${provider}. The refund is only recorded; pay the customer back yourself`
-          : 'Money: the refund is recorded on the order; pay the customer back yourself (for example by bank transfer)',
-    ]
-    if (reason.trim()) details.push(`Reason: ${reason.trim()}`)
-    const ok = await confirm({
-      title: `Refund ${fmt(refundAmount)}?`,
-      message: `${fmt(left)} of this order can still be refunded. ${viaProvider ? 'This cannot be undone.' : ''}`.trim(),
-      details,
-      confirmLabel: 'Confirm refund',
-      tone: 'danger',
-    })
-    if (!ok) return
     setBusy(true)
+    setMessage(null)
     const r = await fetch(`/api/store/admin/orders/${id}/refund`, {
       method: 'POST',
       credentials: 'include',
@@ -102,22 +85,23 @@ export function OrderActions() {
       body: JSON.stringify({
         amount: refundAmount,
         items: Object.entries(qty).filter(([, n]) => n > 0).map(([itemId, quantity]) => ({ itemId, quantity })),
-        restock,
+        restock: restock && chosen.length > 0,
         reason,
-        viaGateway: gateway,
+        viaGateway: viaProvider,
       }),
-    })
-    const b = await r.json().catch(() => ({}))
-    setBusy(false)
-    if (!r.ok) return setMessage({ text: b.error || 'The refund failed.', bad: true })
-    setMessage({ text: `Refunded ${fmt(refundAmount)}. Reloading…` })
+    }).catch(() => null)
+    const b = r ? await r.json().catch(() => ({})) : {}
+    if (!r?.ok) {
+      setBusy(false)
+      return setMessage({ text: b.error || 'The refund failed. Nothing was sent back.', bad: true })
+    }
+    setMessage({ text: `Refunded ${fmt(refundAmount)}. Reloading the order…` })
     setTimeout(() => window.location.reload(), 900)
   }
 
   const box: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginRight: 12 }}>
-      {dialog}
       <div style={box}>
         <a className="btn btn--style-secondary btn--size-small" style={{ margin: 0 }} href={`/api/store/orders/${id}/invoice`} target="_blank" rel="noreferrer">
           Invoice (PDF)
@@ -128,60 +112,171 @@ export function OrderActions() {
         <button type="button" className="btn btn--style-secondary btn--size-small" style={{ margin: 0 }} disabled={busy} onClick={resend}>
           Resend confirmation
         </button>
-        {(paymentStatus === 'paid' || paymentStatus === 'partially_refunded') && left > 0 && (
-          <button type="button" className="btn btn--style-secondary btn--size-small" style={{ margin: 0 }} onClick={() => setOpen(!open)}>
+        {/* Also after Refunded was chosen by hand: that only changes the status. */}
+        {['paid', 'partially_refunded', 'refunded'].includes(paymentStatus) && left > 0 && (
+          <button type="button" className="btn btn--style-secondary btn--size-small" style={{ margin: 0 }} onClick={() => setOpen(true)}>
             Refund…
           </button>
         )}
       </div>
       {open && (
-        <div style={{ padding: 16, border: '1px solid var(--theme-elevation-150)', borderRadius: 8, background: 'var(--theme-elevation-0)', minWidth: 320 }}>
-          <strong>Refund (up to {fmt(left)})</strong>
-          <table style={{ width: '100%', margin: '10px 0', borderCollapse: 'collapse' }}>
-            <tbody>
-              {items.map((i) => {
-                const max = Number(i.quantity || 0) - Number(i.refundedQty || 0)
-                return (
-                  <tr key={String(i.id)}>
-                    <td style={{ padding: '4px 0' }}>{i.title}</td>
-                    <td style={{ padding: '4px 0', width: 90 }}>
-                      <input
-                        type="number"
-                        min={0}
-                        max={max}
-                        value={qty[String(i.id)] || 0}
-                        disabled={max <= 0}
-                        onChange={(e) => setQty({ ...qty, [String(i.id)]: Math.max(0, Math.min(max, Number(e.target.value) || 0)) })}
-                        style={{ width: 70 }}
-                      />{' '}
-                      / {max}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          <label style={{ display: 'block', margin: '6px 0' }}>
-            Amount ({currency}) <input value={custom} placeholder={(fromItems / 10 ** decimals).toFixed(decimals)} onChange={(e) => setCustom(e.target.value)} style={{ width: 110 }} />
-          </label>
-          <label style={{ display: 'block', margin: '6px 0' }}>
-            Reason <input value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: '100%' }} maxLength={500} />
-          </label>
-          <label style={{ display: 'block', margin: '6px 0' }}>
-            <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} /> Put the items back in stock
-          </label>
-          {(method === 'stripe' || method === 'paypal') && (
-            <label style={{ display: 'block', margin: '6px 0' }}>
-              <input type="checkbox" checked={gateway} onChange={(e) => setGateway(e.target.checked)} /> Send the money back through {method === 'paypal' ? 'PayPal' : 'Stripe'}
-            </label>
+        <RefundDialog onClose={close} title={`Refund order ${orderNumber}`}>
+          <p className="up-refund__lead">
+            {fmt(amount)} paid{refunded > 0 ? `, ${fmt(refunded)} already refunded` : ''}. Up to <strong>{fmt(left)}</strong> can be refunded.
+          </p>
+
+          {items.length > 0 && (
+            <div className="up-refund__section">
+              <div className="up-refund__label">Items (optional)</div>
+              <ul className="up-refund__items">
+                {items.map((i) => {
+                  const key = String(i.id)
+                  const max = Number(i.quantity || 0) - Number(i.refundedQty || 0)
+                  const n = qty[key] || 0
+                  const set = (v: number) => setQty({ ...qty, [key]: Math.max(0, Math.min(max, v)) })
+                  return (
+                    <li key={key} className="up-refund__item">
+                      <span className="up-refund__item-title">{i.title || 'Item'}</span>
+                      {max > 0 ? (
+                        <span className="up-refund__stepper" aria-label={`Quantity of ${i.title || 'item'} to refund`}>
+                          <button type="button" onClick={() => set(n - 1)} disabled={busy || n <= 0} aria-label="One less">
+                            −
+                          </button>
+                          <span>
+                            {n} <small>of {max}</small>
+                          </span>
+                          <button type="button" onClick={() => set(n + 1)} disabled={busy || n >= max} aria-label="One more">
+                            +
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="up-refund__muted">Refunded</span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           )}
-          <button type="button" className="btn btn--style-primary btn--size-small" disabled={busy || !(refundAmount > 0)} onClick={refund} style={{ margin: '8px 0 0' }}>
-            {busy ? 'Working…' : `Refund ${fmt(Math.max(0, refundAmount))}`}
-          </button>
-        </div>
+
+          <div className="up-refund__row">
+            <label className="up-refund__field">
+              <span className="up-refund__label">Amount</span>
+              <span className="up-refund__money">
+                <span>{currency}</span>
+                <input
+                  inputMode="decimal"
+                  value={custom}
+                  placeholder={(Math.min(left, fromItems) / 10 ** decimals).toFixed(decimals)}
+                  onChange={(e) => setCustom(e.target.value)}
+                  disabled={busy}
+                />
+              </span>
+            </label>
+            <button type="button" className="up-refund__link" onClick={() => setCustom((left / 10 ** decimals).toFixed(decimals))} disabled={busy}>
+              Refund everything left ({fmt(left)})
+            </button>
+          </div>
+
+          <label className="up-refund__field">
+            <span className="up-refund__label">Reason (optional, shown to the customer)</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} disabled={busy} placeholder="e.g. Damaged in delivery" />
+          </label>
+
+          <div className="up-refund__toggles">
+            <label className={`up-refund__toggle${chosen.length ? '' : ' is-off'}`}>
+              <input type="checkbox" checked={restock && chosen.length > 0} disabled={busy || !chosen.length} onChange={(e) => setRestock(e.target.checked)} />
+              <span className="up-refund__switch" aria-hidden />
+              <span>
+                Put the items back in stock
+                {!chosen.length && <small>Choose items above to put them back.</small>}
+              </span>
+            </label>
+            {refundable[method] && (
+              <label className="up-refund__toggle">
+                <input type="checkbox" checked={gateway} disabled={busy} onChange={(e) => setGateway(e.target.checked)} />
+                <span className="up-refund__switch" aria-hidden />
+                <span>
+                  Send the money back through {provider}
+                  {!gateway && <small>Only recorded: pay the customer back yourself.</small>}
+                </span>
+              </label>
+            )}
+          </div>
+
+          {refundAmount > 0 && (
+            <div className="up-refund__summary" role="status">
+              <strong>{fmt(refundAmount)}</strong>{' '}
+              {viaProvider
+                ? `goes back to the customer through ${provider}. This cannot be undone.`
+                : 'is recorded on the order. Pay the customer back yourself.'}{' '}
+              {chosen.length ? (restock ? 'The items go back in stock.' : 'Stock stays as it is.') : ''} The customer gets an email.
+            </div>
+          )}
+
+          {message && (
+            <p className={`up-refund__message${message.bad ? ' is-bad' : ''}`} role="alert">
+              {message.text}
+            </p>
+          )}
+
+          <div className="up-refund__actions">
+            <button type="button" className="up-refund__btn" onClick={close} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" className="up-refund__btn is-primary" onClick={refund} disabled={busy || !(refundAmount > 0)}>
+              {busy ? 'Refunding…' : `Refund ${fmt(Math.max(0, refundAmount))}`}
+            </button>
+          </div>
+        </RefundDialog>
       )}
-      {message && <span style={{ color: message.bad ? 'var(--theme-error-500)' : 'var(--theme-success-500)' }}>{message.text}</span>}
+      {!open && message && <span style={{ color: message.bad ? 'var(--theme-error-500)' : 'var(--theme-success-500)' }}>{message.text}</span>}
     </div>
+  )
+}
+
+
+/**
+ * The refund window: a real dialog, outside the order's form (a form inside Payload's form would
+ * submit the order instead). Closes with ×, Cancel, Escape or a click outside.
+ */
+function RefundDialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+    return () => {
+      if (d?.open) d.close()
+    }
+  }, [mounted])
+  if (!mounted) return null
+  return createPortal(
+    <dialog
+      ref={ref}
+      className="up-refund"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onMouseDown={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+    >
+      <div className="up-refund__panel">
+        <header className="up-refund__head">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="up-refund__close" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>,
+    document.body,
   )
 }
 

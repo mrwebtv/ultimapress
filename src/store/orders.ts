@@ -322,7 +322,12 @@ export const orderAfterChange: CollectionAfterChangeHook = async ({ doc, previou
   let flags: Doc = {}
 
   if (status !== before) {
-    if (PAID_STATUSES.includes(status)) flags = { ...flags, ...(await onPaid(payload, doc, req)) }
+    if (PAID_STATUSES.includes(status)) {
+      flags = { ...flags, ...(await onPaid(payload, doc, req)) }
+      // Subscriptions and memberships from this order, or a paid renewal.
+      const { afterOrderPaid } = await import('./subscriptions/engine')
+      flags = { ...flags, ...(await afterOrderPaid(payload, { ...doc, ...flags }, req)) }
+    }
     if (REVERSED_STATUSES.includes(status) && before !== null) {
       // A refund made with the Refund button has already put back what it should.
       flags = { ...flags, ...(await onReversed(payload, doc, req, !context.refundHandled)) }

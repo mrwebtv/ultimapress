@@ -105,6 +105,9 @@ export interface Config {
     'purchase-orders': PurchaseOrder;
     'return-requests': ReturnRequest;
     'download-grants': DownloadGrant;
+    subscriptions: Subscription;
+    'membership-plans': MembershipPlan;
+    memberships: Membership;
     addresses: Address;
     variants: Variant;
     variantTypes: VariantType;
@@ -128,6 +131,9 @@ export interface Config {
   collectionsJoins: {
     customers: {
       addresses: 'addresses';
+      orders: 'orders';
+    };
+    subscriptions: {
       orders: 'orders';
     };
     variantTypes: {
@@ -177,6 +183,9 @@ export interface Config {
     'purchase-orders': PurchaseOrdersSelect<false> | PurchaseOrdersSelect<true>;
     'return-requests': ReturnRequestsSelect<false> | ReturnRequestsSelect<true>;
     'download-grants': DownloadGrantsSelect<false> | DownloadGrantsSelect<true>;
+    subscriptions: SubscriptionsSelect<false> | SubscriptionsSelect<true>;
+    'membership-plans': MembershipPlansSelect<false> | MembershipPlansSelect<true>;
+    memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
     variants: VariantsSelect<false> | VariantsSelect<true>;
     variantTypes: VariantTypesSelect<false> | VariantTypesSelect<true>;
@@ -398,6 +407,14 @@ export interface Page {
   };
   publishedAt?: string | null;
   /**
+   * Members only: visitors see the title and top section, and a box to log in or join. Needs the Store (Store > Membership plans).
+   */
+  audience?: ('everyone' | 'members') | null;
+  /**
+   * Empty = any active membership.
+   */
+  membershipPlans?: (number | MembershipPlan)[] | null;
+  /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
   generateSlug?: boolean | null;
@@ -467,6 +484,14 @@ export interface Post {
     noindex?: boolean | null;
   };
   publishedAt?: string | null;
+  /**
+   * Members only: visitors see the title and top section, and a box to log in or join. Needs the Store (Store > Membership plans).
+   */
+  audience?: ('everyone' | 'members') | null;
+  /**
+   * Empty = any active membership.
+   */
+  membershipPlans?: (number | MembershipPlan)[] | null;
   authors?: (number | User)[] | null;
   populatedAuthors?:
     | {
@@ -642,6 +667,30 @@ export interface Tag {
    */
   generateSlug?: boolean | null;
   slug: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Who can see members-only pages and posts. Customers join by buying a product that gives access (Product > Subscription), or you add them under Memberships.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-plans".
+ */
+export interface MembershipPlan {
+  id: number;
+  name: string;
+  /**
+   * Shown to customers in their account.
+   */
+  description?: string | null;
+  /**
+   * Where "Become a member" goes on members-only content, e.g. /product/gold-membership.
+   */
+  joinUrl?: string | null;
+  /**
+   * For one-off purchases. Empty = for good. Subscriptions give access while they are active.
+   */
+  lengthDays?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1594,6 +1643,39 @@ export interface Product {
    * Empty = never.
    */
   downloadExpiryDays?: number | null;
+  subscription?: {
+    mode?: ('none' | 'only' | 'optional') | null;
+    /**
+     * The customer picks one. Empty = every month.
+     */
+    plans?:
+      | {
+          every: number;
+          unit: 'day' | 'week' | 'month' | 'year';
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Off every subscription order, e.g. 10.
+     */
+    discountPercent?: number | null;
+    /**
+     * Empty = until the customer cancels.
+     */
+    length?: number | null;
+    /**
+     * Empty = no trial.
+     */
+    trialDays?: number | null;
+    /**
+     * Charged once, with the first order.
+     */
+    signUpFee?: number | null;
+    /**
+     * Members-only pages and posts for these membership plans open while the customer has this product (for subscriptions: while the subscription is active).
+     */
+    membershipPlans?: (number | MembershipPlan)[] | null;
+  };
   /**
    * Empty: products from the same category are shown.
    */
@@ -2221,6 +2303,9 @@ export interface Address {
 export interface Order {
   id: number;
   orderNumber?: string | null;
+  /**
+   * Choosing Refunded only changes the status. To send money back, use Refund… at the top.
+   */
   status: 'pending' | 'on_hold' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'refunded' | 'failed';
   /**
    * Optional. Overrides the status above with one of yours.
@@ -2252,6 +2337,19 @@ export interface Order {
           | null;
         taxClass?: string | null;
         shippable?: boolean | null;
+        /**
+         * How often, for subscription items (e.g. 1:month).
+         */
+        plan?: string | null;
+        chosenOptions?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
         refundedQty?: number | null;
         giftCard?:
           | {
@@ -2337,11 +2435,11 @@ export interface Order {
     id?: string | null;
     pickupAddress?: string | null;
   };
-  paymentMethod?: ('stripe' | 'paypal' | 'bank' | 'cod' | 'free' | 'manual') | null;
+  paymentMethod?: string | null;
   paymentStatus?: ('unpaid' | 'paid' | 'partially_refunded' | 'refunded') | null;
   paidAt?: string | null;
   /**
-   * Stripe or PayPal payment ID.
+   * The payment provider's payment ID.
    */
   paymentReference?: string | null;
   paymentSession?: string | null;
@@ -2424,7 +2522,17 @@ export interface Order {
   emailCustomer?: boolean | null;
   invoiceNumber?: string | null;
   invoiceDate?: string | null;
-  createdVia?: ('checkout' | 'admin' | 'import') | null;
+  createdVia?: ('checkout' | 'admin' | 'import' | 'renewal') | null;
+  subscription?: (number | null) | Subscription;
+  savedPaymentMethod?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   stockReduced?: boolean | null;
   couponsCounted?: boolean | null;
   pointsAwarded?: boolean | null;
@@ -2432,6 +2540,8 @@ export interface Order {
   giftCardsIssued?: boolean | null;
   salesCounted?: boolean | null;
   balancesReturned?: boolean | null;
+  subscriptionsCreated?: boolean | null;
+  membershipsGranted?: boolean | null;
   accessToken?: string | null;
   abandonedCart?: (number | null) | Cart;
   updatedAt: string;
@@ -2590,7 +2700,7 @@ export interface Transaction {
         | 'AED'
       )
     | null;
-  paymentMethod?: ('stripe' | 'paypal' | 'bank' | 'cod' | 'free' | 'manual') | null;
+  paymentMethod?: string | null;
   kind?: ('payment' | 'refund') | null;
   reference?: string | null;
   updatedAt: string;
@@ -2619,6 +2729,10 @@ export interface Cart {
           | number
           | boolean
           | null;
+        /**
+         * Subscription schedule, e.g. 1:month.
+         */
+        plan?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -2670,6 +2784,121 @@ export interface Cart {
   recoveryToken?: string | null;
   reminderSentAt?: string | null;
   order?: (number | null) | Order;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Created at checkout for products sold as subscriptions. Renewal orders are made automatically on the next payment date.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions".
+ */
+export interface Subscription {
+  id: number;
+  title?: string | null;
+  status: 'active' | 'on_hold' | 'paused' | 'pending_cancel' | 'cancelled' | 'expired' | 'pending';
+  nextPaymentAt?: string | null;
+  /**
+   * Empty = until cancelled.
+   */
+  endsAt?: string | null;
+  every: number;
+  unit: 'day' | 'week' | 'month' | 'year';
+  planLabel?: string | null;
+  /**
+   * What each renewal order contains. Prices come from the products on the day of each renewal, with the subscriber discount.
+   */
+  items?:
+    | {
+        product: number | Product;
+        variant?: (number | null) | Variant;
+        quantity: number;
+        title?: string | null;
+        options?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * In minor units (cents) of the currency.
+   */
+  renewalTotal?: number | null;
+  currency?: string | null;
+  paymentsMade?: number | null;
+  /**
+   * Empty or 0 = until cancelled.
+   */
+  paymentsLimit?: number | null;
+  customer: number | Customer;
+  customerEmail?: string | null;
+  billingAddress?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    /**
+     * Two-letter code, e.g. IE.
+     */
+    country?: string | null;
+    phone?: string | null;
+  };
+  shippingAddress?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    company?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    /**
+     * Two-letter code, e.g. IE.
+     */
+    country?: string | null;
+    phone?: string | null;
+  };
+  /**
+   * Chosen at sign-up; each renewal uses the same delivery option.
+   */
+  shippingRateId?: string | null;
+  shippingTitle?: string | null;
+  paymentMethod?: string | null;
+  renewal?: ('automatic' | 'manual') | null;
+  paymentLabel?: string | null;
+  savedPayment?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  failedAttempts?: number | null;
+  retryAt?: string | null;
+  lastError?: string | null;
+  pendingOrder?: (number | null) | Order;
+  parentOrder?: (number | null) | Order;
+  orders?: {
+    docs?: (number | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  startedAt?: string | null;
+  trialEndsAt?: string | null;
+  cancelledAt?: string | null;
+  upcomingNoticeFor?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2779,7 +3008,13 @@ export interface StoreEmail {
     | 'account_created'
     | 'password_reset'
     | 'gift_card'
-    | 'review_received';
+    | 'review_received'
+    | 'subscription_started'
+    | 'subscription_upcoming'
+    | 'subscription_payment_failed'
+    | 'subscription_cancelled'
+    | 'subscription_ended'
+    | 'subscription_new';
   recipient?: ('customer' | 'admin') | null;
   enabled?: boolean | null;
   subject: string;
@@ -3232,6 +3467,29 @@ export interface DownloadGrant {
   createdAt: string;
 }
 /**
+ * Which customers can see members-only content. Added automatically from orders and subscriptions, or by hand.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships".
+ */
+export interface Membership {
+  id: number;
+  customer: number | Customer;
+  plan: number | MembershipPlan;
+  status: 'active' | 'ended';
+  startsAt?: string | null;
+  /**
+   * Empty = no end date.
+   */
+  endsAt?: string | null;
+  source?: ('manual' | 'order' | 'subscription') | null;
+  order?: (number | null) | Order;
+  subscription?: (number | null) | Subscription;
+  customerEmail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
@@ -3292,6 +3550,7 @@ export interface Search {
     relationTo: 'posts';
     value: number | Post;
   };
+  membersOnly?: boolean | null;
   slug?: string | null;
   meta?: {
     title?: string | null;
@@ -3596,6 +3855,52 @@ export interface PayloadMcpApiKey {
     update?: boolean | null;
     /**
      * Allow clients to delete product-reviews.
+     */
+    delete?: boolean | null;
+  };
+  subscriptions?: {
+    /**
+     * Allow clients to find subscriptions.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update subscriptions.
+     */
+    update?: boolean | null;
+  };
+  membershipPlans?: {
+    /**
+     * Allow clients to find membership-plans.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create membership-plans.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update membership-plans.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete membership-plans.
+     */
+    delete?: boolean | null;
+  };
+  memberships?: {
+    /**
+     * Allow clients to find memberships.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create memberships.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update memberships.
+     */
+    update?: boolean | null;
+    /**
+     * Allow clients to delete memberships.
      */
     delete?: boolean | null;
   };
@@ -3912,6 +4217,18 @@ export interface PayloadLockedDocument {
         value: number | DownloadGrant;
       } | null)
     | ({
+        relationTo: 'subscriptions';
+        value: number | Subscription;
+      } | null)
+    | ({
+        relationTo: 'membership-plans';
+        value: number | MembershipPlan;
+      } | null)
+    | ({
+        relationTo: 'memberships';
+        value: number | Membership;
+      } | null)
+    | ({
         relationTo: 'addresses';
         value: number | Address;
       } | null)
@@ -4087,6 +4404,8 @@ export interface PagesSelect<T extends boolean = true> {
         noindex?: T;
       };
   publishedAt?: T;
+  audience?: T;
+  membershipPlans?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
@@ -4383,6 +4702,8 @@ export interface PostsSelect<T extends boolean = true> {
         noindex?: T;
       };
   publishedAt?: T;
+  audience?: T;
+  membershipPlans?: T;
   authors?: T;
   populatedAuthors?:
     | T
@@ -5097,6 +5418,110 @@ export interface DownloadGrantsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions_select".
+ */
+export interface SubscriptionsSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  nextPaymentAt?: T;
+  endsAt?: T;
+  every?: T;
+  unit?: T;
+  planLabel?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        variant?: T;
+        quantity?: T;
+        title?: T;
+        options?: T;
+        id?: T;
+      };
+  renewalTotal?: T;
+  currency?: T;
+  paymentsMade?: T;
+  paymentsLimit?: T;
+  customer?: T;
+  customerEmail?: T;
+  billingAddress?:
+    | T
+    | {
+        firstName?: T;
+        lastName?: T;
+        company?: T;
+        addressLine1?: T;
+        addressLine2?: T;
+        city?: T;
+        state?: T;
+        postalCode?: T;
+        country?: T;
+        phone?: T;
+      };
+  shippingAddress?:
+    | T
+    | {
+        firstName?: T;
+        lastName?: T;
+        company?: T;
+        addressLine1?: T;
+        addressLine2?: T;
+        city?: T;
+        state?: T;
+        postalCode?: T;
+        country?: T;
+        phone?: T;
+      };
+  shippingRateId?: T;
+  shippingTitle?: T;
+  paymentMethod?: T;
+  renewal?: T;
+  paymentLabel?: T;
+  savedPayment?: T;
+  failedAttempts?: T;
+  retryAt?: T;
+  lastError?: T;
+  pendingOrder?: T;
+  parentOrder?: T;
+  orders?: T;
+  startedAt?: T;
+  trialEndsAt?: T;
+  cancelledAt?: T;
+  upcomingNoticeFor?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-plans_select".
+ */
+export interface MembershipPlansSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  joinUrl?: T;
+  lengthDays?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships_select".
+ */
+export interface MembershipsSelect<T extends boolean = true> {
+  customer?: T;
+  plan?: T;
+  status?: T;
+  startsAt?: T;
+  endsAt?: T;
+  source?: T;
+  order?: T;
+  subscription?: T;
+  customerEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "addresses_select".
  */
 export interface AddressesSelect<T extends boolean = true> {
@@ -5260,6 +5685,23 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   downloadLimit?: T;
   downloadExpiryDays?: T;
+  subscription?:
+    | T
+    | {
+        mode?: T;
+        plans?:
+          | T
+          | {
+              every?: T;
+              unit?: T;
+              id?: T;
+            };
+        discountPercent?: T;
+        length?: T;
+        trialDays?: T;
+        signUpFee?: T;
+        membershipPlans?: T;
+      };
   relatedProducts?: T;
   upsells?: T;
   crossSells?: T;
@@ -5316,6 +5758,7 @@ export interface CartsSelect<T extends boolean = true> {
         quantity?: T;
         itemId?: T;
         options?: T;
+        plan?: T;
         id?: T;
       };
   secret?: T;
@@ -5356,6 +5799,8 @@ export interface OrdersSelect<T extends boolean = true> {
         options?: T;
         taxClass?: T;
         shippable?: T;
+        plan?: T;
+        chosenOptions?: T;
         refundedQty?: T;
         giftCard?: T;
         id?: T;
@@ -5477,6 +5922,8 @@ export interface OrdersSelect<T extends boolean = true> {
   invoiceNumber?: T;
   invoiceDate?: T;
   createdVia?: T;
+  subscription?: T;
+  savedPaymentMethod?: T;
   stockReduced?: T;
   couponsCounted?: T;
   pointsAwarded?: T;
@@ -5484,6 +5931,8 @@ export interface OrdersSelect<T extends boolean = true> {
   giftCardsIssued?: T;
   salesCounted?: T;
   balancesReturned?: T;
+  subscriptionsCreated?: T;
+  membershipsGranted?: T;
   accessToken?: T;
   abandonedCart?: T;
   updatedAt?: T;
@@ -5704,6 +6153,7 @@ export interface SearchSelect<T extends boolean = true> {
   title?: T;
   priority?: T;
   doc?: T;
+  membersOnly?: T;
   slug?: T;
   meta?:
     | T
@@ -5855,6 +6305,28 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
     | T
     | {
         find?: T;
+        update?: T;
+        delete?: T;
+      };
+  subscriptions?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
+  membershipPlans?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+        delete?: T;
+      };
+  memberships?:
+    | T
+    | {
+        find?: T;
+        create?: T;
         update?: T;
         delete?: T;
       };
@@ -6917,6 +7389,10 @@ export interface StoreSetting {
   codTitle?: string | null;
   codInstructions?: string | null;
   codFee?: number | null;
+  /**
+   * An email with a link to skip or change the order. 0 = no reminder.
+   */
+  subscriptionReminderDays?: number | null;
   enableTax?: boolean | null;
   /**
    * Usual in Europe (VAT included). Untick to add tax at checkout.
@@ -7191,6 +7667,7 @@ export interface StoreSettingsSelect<T extends boolean = true> {
   codTitle?: T;
   codInstructions?: T;
   codFee?: T;
+  subscriptionReminderDays?: T;
   enableTax?: T;
   pricesIncludeTax?: T;
   displayPrices?: T;

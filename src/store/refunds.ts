@@ -3,7 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import { adjustStock } from './stock'
 import { currencyInfo, formatMoney } from './engine/money'
 import { getStoreSettings } from './settings'
-import { paypalRefund, stripeRefund } from './payments'
+import { paymentConnector, paymentContext } from './payments'
 import { orderEmailVars } from './orderEmail'
 import { sendStoreEmail } from './email/send'
 
@@ -16,7 +16,7 @@ export type RefundInput = {
   items: { itemId: string; quantity: number }[]
   restock: boolean
   reason: string
-  /** Send the money back through Stripe or PayPal (otherwise it is only recorded) */
+  /** Send the money back through the payment provider (otherwise it is only recorded) */
   viaGateway: boolean
   user?: Doc | null
 }
@@ -32,7 +32,8 @@ export async function refundOrder(payload: Payload, orderId: ID, input: RefundIn
   const amount = Math.round(input.amount)
   if (!(amount > 0)) throw new Error('Enter an amount to refund.')
   if (amount > paid - already) throw new Error('That is more than is left to refund on this order.')
-  if (!['paid', 'partially_refunded'].includes(String(order.paymentStatus))) throw new Error('This order has not been paid.')
+  // 'refunded' with money still left: Refunded was chosen by hand, which only changed the status.
+  if (!['paid', 'partially_refunded', 'refunded'].includes(String(order.paymentStatus))) throw new Error('This order has not been paid.')
 
   const s = await getStoreSettings(payload)
   const cur = currencyInfo(String(order.currency))
@@ -40,13 +41,17 @@ export async function refundOrder(payload: Payload, orderId: ID, input: RefundIn
   const key = `refund-${order.id}-${count + 1}-${amount}`
   let gatewayId = ''
   if (input.viaGateway) {
-    if (order.paymentMethod === 'stripe' && order.paymentReference) {
-      gatewayId = await stripeRefund(s, String(order.paymentReference), amount, key)
-    } else if (order.paymentMethod === 'paypal' && order.paymentReference) {
-      gatewayId = await paypalRefund(s, String(order.paymentReference), amount, cur.code, cur.decimals, key)
-    } else {
-      throw new Error('This order was not paid by card or PayPal: refund it yourself, then record it without "through the payment provider".')
+    const connector = paymentConnector(order.paymentMethod)
+    if (!connector?.refund || !order.paymentReference || String(order.paymentReference).startsWith('setup:')) {
+      throw new Error('This order cannot be refunded through a payment provider: refund it yourself, then record it without "through the payment provider".')
     }
+    gatewayId = await connector.refund(paymentContext(payload, s, req), {
+      reference: String(order.paymentReference),
+      amount,
+      currency: cur.code,
+      decimals: cur.decimals,
+      key,
+    })
   }
 
   // Items and stock

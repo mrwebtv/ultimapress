@@ -187,6 +187,7 @@ export function AccountNav({ current }: { current: string }) {
   const links = [
     ['/account', 'Overview'],
     ['/account/orders', 'Orders'],
+    ['/account/subscriptions', 'Subscriptions'],
     ['/account/downloads', 'Downloads'],
     ['/account/addresses', 'Addresses'],
     ['/wishlist', 'Wishlist'],

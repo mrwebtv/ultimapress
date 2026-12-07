@@ -117,10 +117,13 @@ export function CheckoutPage({ countries, defaultCountry, termsUrl, savedAddress
       </p>
     )
 
-  const payments = Object.entries(settings?.payments || {}).filter(([, title]) => Boolean(title)) as [string, string][]
+  // Subscriptions need a way to pay that renews (or one the customer pays each time), and an account.
+  const subscribing = q.lines.some((l: { plan?: string | null }) => Boolean(l.plan))
+  const renewable = [...(settings?.recurringPayments || []), ...(settings?.manualRenewalPayments || [])]
+  const payments = (Object.entries(settings?.payments || {}) as [string, string][]).filter(([key, title]) => Boolean(title) && (!subscribing || renewable.includes(key)))
   const method = checkout.paymentMethod && payments.some(([k]) => k === checkout.paymentMethod) ? checkout.paymentMethod : payments[0]?.[0]
-  const free = q.totals.total <= 0
-  const mustLogin = !customer && settings && !settings.guestCheckout
+  const free = q.totals.total <= 0 && !subscribing
+  const mustLogin = !customer && settings && (!settings.guestCheckout || subscribing)
   const under = q.minimumOrder > 0 && q.totals.subtotal < q.minimumOrder
 
   const place = async (e: React.FormEvent) => {
@@ -173,9 +176,10 @@ export function CheckoutPage({ countries, defaultCountry, termsUrl, savedAddress
               <p className="mb-3 text-sm text-muted-foreground">
                 Have an account? <Link href="/account?next=/checkout" className="up-link underline">Log in</Link>
               </p>
-              {mustLogin ? (
-                <p className="text-sm">Please log in or create an account to order.</p>
-              ) : (
+              {mustLogin && (
+                <p className="mb-3 text-sm">{subscribing ? 'Please log in or create an account to subscribe.' : 'Please log in or create an account to order.'}</p>
+              )}
+              {(!mustLogin || settings?.allowRegistration) && (
                 <label className="text-sm">
                   Email<span aria-hidden> *</span>
                   <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => email && storeApi('cart/update', { email })} className={field} maxLength={254} />
@@ -184,7 +188,7 @@ export function CheckoutPage({ countries, defaultCountry, termsUrl, savedAddress
               {settings?.allowRegistration && (
                 <div className="mt-3">
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={createAccount || Boolean(mustLogin)} disabled={Boolean(mustLogin)} onChange={(e) => setCreateAccount(e.target.checked)} /> Create an account (track orders, faster checkout)
+                    <input type="checkbox" checked={createAccount || Boolean(mustLogin)} disabled={Boolean(mustLogin)} onChange={(e) => setCreateAccount(e.target.checked)} /> {subscribing ? 'Create an account (you manage your subscription there)' : 'Create an account (track orders, faster checkout)'}
                   </label>
                   {(createAccount || mustLogin) && (
                     <label className="mt-2 block text-sm">
@@ -266,6 +270,8 @@ export function CheckoutPage({ countries, defaultCountry, termsUrl, savedAddress
           {free ? (
             <p className="text-sm">Nothing to pay.</p>
           ) : payments.length ? (
+            <>
+            {subscribing && q.totals.total <= 0 && <p className="mb-3 text-sm">Nothing to pay today. Choose how you will pay when your subscription renews.</p>}
             <div className="flex flex-col gap-2">
               {payments.map(([key, title]) => (
                 <label key={key} className="flex cursor-pointer items-center gap-3 rounded-[var(--radius)] border border-border p-3 has-[:checked]:border-[color:var(--up-primary)]">
@@ -274,8 +280,9 @@ export function CheckoutPage({ countries, defaultCountry, termsUrl, savedAddress
                 </label>
               ))}
             </div>
+            </>
           ) : (
-            <p className="text-sm">Payments are not set up yet. Please contact us to order.</p>
+            <p className="text-sm">{subscribing ? 'Subscriptions cannot be paid online here yet. Please contact us.' : 'Payments are not set up yet. Please contact us to order.'}</p>
           )}
           {settings?.rewardsEnabled && customer && Number(customer.rewardPoints) > 0 && (
             <label className="mt-4 block text-sm">

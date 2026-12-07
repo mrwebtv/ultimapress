@@ -4,6 +4,8 @@ import type { Endpoint, PayloadRequest } from 'payload'
 import { storeOff } from '../enabled'
 import { clientIp, rateLimit, tooMany } from '../access'
 import { buildQuote, type Quote } from '../quote'
+import { browserStoreSettings, paymentConnector } from '../payments'
+import { parsePlan, planKey } from '../subscriptions/plans'
 import { getStoreSettings, publicStoreSettings, storeCurrencies } from '../settings'
 import { COUNTRY_CODES } from '../fields'
 import { body, createCart, currentCustomer, fail, findCart, id, isEmail, json, num, str } from './util'
@@ -31,6 +33,7 @@ export function cartItems(cart: Doc | null) {
     variant: i.variant ? idOf(i.variant) : null,
     quantity: Number(i.quantity || 1),
     options: (Array.isArray(i.options) ? i.options : []) as { id: string; value: string }[],
+    plan: typeof i.plan === 'string' && i.plan ? i.plan : null,
   }))
 }
 
@@ -60,7 +63,7 @@ async function respond(req: PayloadRequest, cart: Doc | null, customer: Doc | nu
       .update({ collection: 'carts', id: cart.id as number, data: { subtotal: quote.totals.subtotal, currency: quote.currency.code } as never, overrideAccess: true, depth: 0 })
       .catch(() => null)
   }
-  const settings = publicStoreSettings(await getStoreSettings(req.payload))
+  const settings = await browserStoreSettings(req.payload, await getStoreSettings(req.payload), req)
   return json(
     {
       cart: cart ? { id: cart.id, items: cartItems(cart), checkout: cart.checkout || {} } : null,
@@ -117,6 +120,7 @@ const addItem: Endpoint = {
       .map((o) => ({ id: str((o as unknown as Doc)?.id, 40), value: str((o as unknown as Doc)?.value, 1000) }))
       .filter((o) => o.id && o.value)
 
+    const plan = parsePlan(data.plan) ? planKey(parsePlan(data.plan)!) : null
     const p = (await req.payload.findByID({ collection: 'products', id: product, depth: 0, overrideAccess: true }).catch(() => null)) as unknown as Doc | null
     if (!p || p._status !== 'published') return fail('This product is not available.', 404)
     for (const def of (p.customOptions as unknown as Doc[]) || []) {
@@ -131,10 +135,14 @@ const addItem: Endpoint = {
     const items = ((cart!.items as unknown as Doc[]) || []).map((i) => ({ ...i }))
     const key = JSON.stringify(options)
     const same = items.find(
-      (i) => String(idOf(i.product)) === String(product) && String(i.variant ? idOf(i.variant) : '') === String(variant || '') && JSON.stringify(i.options || []) === key,
+      (i) =>
+        String(idOf(i.product)) === String(product) &&
+        String(i.variant ? idOf(i.variant) : '') === String(variant || '') &&
+        JSON.stringify(i.options || []) === key &&
+        String(i.plan || '') === String(plan || ''),
     )
     if (same) same.quantity = Math.min(9999, Number(same.quantity || 0) + quantity)
-    else items.push({ itemId: crypto.randomUUID(), product, variant: variant || undefined, quantity, options })
+    else items.push({ itemId: crypto.randomUUID(), product, variant: variant || undefined, quantity, options, plan: plan || undefined })
     if (items.length > 100) return fail('Your basket is full.')
 
     // Check before saving, so the basket never holds something that cannot be bought.
@@ -148,7 +156,7 @@ const addItem: Endpoint = {
   },
 }
 
-/** POST /api/store/cart/item { itemId, quantity } — 0 removes it. */
+/** POST /api/store/cart/item { itemId, quantity, plan? } — 0 removes it; plan switches between one-off ('') and a subscription schedule. */
 const updateItem: Endpoint = {
   // up-security: public by design (only the visitor's own basket from its secret cookie); rate limited.
   path: '/store/cart/item',
@@ -159,13 +167,19 @@ const updateItem: Endpoint = {
     if (limited(req, 'cart-write')) return tooMany()
     const data = await body(req)
     const itemId = str(data.itemId, 60)
-    const quantity = Math.floor(num(data.quantity))
-    if (!itemId || !(quantity >= 0 && quantity <= 9999)) return fail('Please choose a valid quantity.')
+    const changePlan = 'plan' in data
+    const newPlan = parsePlan(data.plan) ? planKey(parsePlan(data.plan)!) : null
+    const quantity = 'quantity' in data ? Math.floor(num(data.quantity)) : NaN
+    if (!itemId || (!changePlan && !(quantity >= 0 && quantity <= 9999))) return fail('Please choose a valid quantity.')
     const customer = await currentCustomer(req)
     const { cart, setCookie } = await findCart(req, customer)
     if (!cart) return fail('Your basket is empty.', 404)
     const items = ((cart.items as unknown as Doc[]) || [])
-      .map((i) => (String(i.itemId || i.id) === itemId ? { ...i, quantity } : i))
+      .map((i) =>
+        String(i.itemId || i.id) === itemId
+          ? { ...i, ...(quantity >= 0 && quantity <= 9999 ? { quantity } : {}), ...(changePlan ? { plan: newPlan || null } : {}) }
+          : i,
+      )
       .filter((i) => Number(i.quantity) > 0)
     const updated = (await req.payload.update({ collection: 'carts', id: cart.id as number, data: { items } as never, overrideAccess: true, depth: 0 })) as unknown as Doc
     return respond(req, updated, customer, setCookie)
@@ -212,7 +226,7 @@ const updateCheckout: Endpoint = {
     if ('shippingAddress' in data) state.shippingAddress = cleanAddress(data.shippingAddress)
     if ('billingAddress' in data) state.billingAddress = cleanAddress(data.billingAddress)
     if ('shippingRateId' in data) state.shippingRateId = str(data.shippingRateId, 80)
-    if ('paymentMethod' in data) state.paymentMethod = ['stripe', 'paypal', 'bank', 'cod'].includes(String(data.paymentMethod)) ? String(data.paymentMethod) : undefined
+    if ('paymentMethod' in data) state.paymentMethod = paymentConnector(data.paymentMethod) ? String(data.paymentMethod) : undefined
     const update: Doc = { checkout: state }
     if ('email' in data) {
       const email = str(data.email, 254).toLowerCase()

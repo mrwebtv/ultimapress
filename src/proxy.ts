@@ -50,6 +50,25 @@ async function loadRedirects(): Promise<Map<string, { to: string; status: number
   return map
 }
 
+/** Members-only pages and posts: shown through /members-only/..., which checks the visitor's membership. */
+const g = globalThis as { __upMembersPaths?: { at: number; paths: Set<string> } }
+
+async function loadMembersPaths(): Promise<Set<string>> {
+  // Kept for a minute, or until a page or post is saved (src/fields/membersOnly.ts).
+  const members = g.__upMembersPaths
+  if (members && Date.now() - members.at < 60_000) return members.paths
+  let paths = new Set<string>()
+  try {
+    const port = process.env.PORT || '3000'
+    const res = await fetch(`http://127.0.0.1:${port}/api/up/members-paths`, { cache: 'no-store' })
+    if (res.ok) paths = new Set(((await res.json()) as { paths?: string[] }).paths || [])
+  } catch {
+    // Best effort: the static page shows the members box meanwhile, never the content.
+  }
+  g.__upMembersPaths = { at: Date.now(), paths }
+  return paths
+}
+
 const THEME_COOKIE = 'payload-theme'
 /** Which page editor the person last chose: the visual builder (default) or the classic editor. */
 const EDITOR_COOKIE = 'up-editor'
@@ -116,6 +135,14 @@ export async function proxy(request: NextRequest) {
   const hit = map.get(path)
   if (hit && normalise(hit.to) !== path) {
     return NextResponse.redirect(new URL(hit.to, request.url), hit.status)
+  }
+  if (!path.startsWith('/api/') && !path.startsWith('/_next/') && !path.startsWith('/members-only/')) {
+    const locked = await loadMembersPaths()
+    if (locked.has(path)) {
+      const to = request.nextUrl.clone()
+      to.pathname = path.startsWith('/posts/') ? `/members-only/posts/${path.slice(7)}` : `/members-only/pages/${path.slice(1)}`
+      return NextResponse.rewrite(to)
+    }
   }
   return NextResponse.next()
 }

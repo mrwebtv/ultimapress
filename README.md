@@ -32,6 +32,7 @@ open the project in Claude and describe it; Claude builds it straight into your 
 ## Contents
 
 - [Online store (built in, off by default)](#online-store-built-in-off-by-default)
+- [What's new in 1.2.3](#whats-new-in-123)
 - [What's new in 1.2.2](#whats-new-in-122)
 - [What's new in 1.2.1](#whats-new-in-121)
 - [What's new in 1.2](#whats-new-in-12)
@@ -86,7 +87,13 @@ tax classes and one "Everywhere" delivery zone are made for you.
 - Reviews with stars and photos, shown once you approve them
 - Basket, guest or account checkout, terms checkbox, order notes, minimum order amount
 - Customer accounts: order history, downloads, saved addresses, order again, returns
-- Payments: Stripe (cards, Apple Pay, Google Pay), PayPal, bank transfer, cash on delivery
+- Payments: Stripe (cards, Apple Pay, Google Pay and the other methods you switch on in Stripe), PayPal,
+  bank transfer, cash on delivery, and any other provider Claude connects for you (see below)
+- Subscriptions: products sold only as a subscription (weekly, monthly, yearly, with a free trial
+  and a sign-up fee), or **Subscribe & Save**, where the customer chooses one-off or a regular
+  delivery at a lower price. Customers skip an order, change how often or how many, change their
+  card and cancel in their account
+- Memberships: pages and posts for members only, opened by buying a product
 - Several currencies, with your exchange rates
 - Coupons (percent, fixed, free shipping, minimum spend, products, categories, expiry, usage limits),
   gift cards and reward points
@@ -116,9 +123,46 @@ tax classes and one "Everywhere" delivery zone are made for you.
    icons appear in the header by themselves)
 5. Stripe: add a webhook to `https://your-site/api/store/payments/stripe/webhook` for
    `checkout.session.completed` and paste its signing secret in Store settings
+6. Subscriptions: open a product's **Subscription** tab and choose how it is sold, how often, the
+   subscriber discount, a free trial or a sign-up fee. Subscriptions renew with Stripe (the card
+   or other method is saved at checkout), or the customer pays each order by bank transfer or
+   cash on delivery. Renewals, retries and reminders run by themselves every few minutes
+7. Memberships: add a plan under **Store > Membership plans**, pick it under **Gives access to**
+   on a product, and set **Who can see this** to Members only on a page or post
+
+**Other payment providers.** Every way to pay is a small "connector" with the same shape, so
+Claude can add another one (Realex, GoCardless, Mollie, Square...) to your site without touching
+the shop itself. Ask: "Add GoCardless as a way to pay, including subscriptions." It goes in your
+own `src/features/` folder, so updates never change it.
 
 Shop addresses: `/shop`, `/shop/category/…`, `/shop/brand/…`, `/product/…`, `/cart`,
 `/checkout`, `/account`, `/wishlist`, `/compare`.
+
+## What's new in 1.2.3
+
+**Subscriptions and memberships**
+- Sell products as subscriptions: subscription only (with a free trial and a sign-up fee if you
+  like) or Subscribe & Save, where customers choose one-off or a regular delivery with your
+  subscriber discount
+- Each renewal is a normal order: stock, tax, delivery, invoices, emails and reports work as usual
+- Customers manage everything in **My account > Subscriptions**: skip the next order, change how
+  often or how many, change their card, cancel, or keep it after all
+- Failed payments are tried again three times over a week, with an email asking the customer to
+  update their card. A new card is charged straight away
+- Emails: subscription started, reminder before each order, payment failed, cancelled and ended,
+  plus one to you for new subscriptions and cancellations. All editable under Store emails
+- Memberships: members-only pages and posts, opened by a product or a subscription, or added by
+  hand. Visitors see the top of the page and a box to log in or join; the content itself is never
+  sent to them, and it stays out of search, the sitemap, the RSS feed and llms.txt
+
+**Payments**
+- Stripe, PayPal, bank transfer and cash on delivery now plug in the same way, so Claude can add
+  other providers (one-off payments and subscriptions) to a site without changing the shop
+
+**Your own features stay out of the way of updates**
+- Features Claude builds for you now go in your own `src/features/` folder, which updates never
+  change. Sites built this way update in one click, without "This update needs Claude"
+- Sites that already have their own features need Claude once more for this update
 
 ## What's new in 1.2.2
 
@@ -510,7 +554,7 @@ for what you need.
 | "Add a reading time and table of contents to blog posts." | Both, on every post, automatically |
 | "Add a portfolio with filters by category." | A filterable portfolio page |
 | "Send me a weekly email listing new comments." | A scheduled job that sends the summary |
-| "Add a members-only area." | Login for members and pages only they can see |
+| "Add GoCardless as a way to pay, including subscriptions." | A new payment option at checkout, for one-off orders and renewals |
 
 `CLAUDE.md` tells Claude how the project is organised and the rules that keep your site
 working, for example that every database change ships with a migration, that new features
@@ -718,8 +762,6 @@ database and media with one command.
 
 ## Roadmap
 
-- Shop edition: products, cart and Stripe checkout
-- Membership edition: paid members-only content
 - Booking edition: services, staff calendars and reminders
 - More templates and blocks
 - One-click staging site for testing changes before they go live

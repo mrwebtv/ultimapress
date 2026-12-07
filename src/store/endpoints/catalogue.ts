@@ -4,6 +4,8 @@ import { storeOff } from '../enabled'
 import { clientIp, rateLimit, tooMany } from '../access'
 import { displayRules, productCard, productView, type ViewContext } from '../catalogue'
 import { getStoreSettings, publicStoreSettings } from '../settings'
+import { browserStoreSettings, paymentConnectors } from '../payments'
+import { runSubscriptions } from '../subscriptions/engine'
 import { orderEmailVars } from '../orderEmail'
 import { escapeHtml, sendStoreEmail } from '../email/send'
 import { CART_COOKIE, cookieHeader, currentCustomer, fail, json, safeEqual, str } from './util'
@@ -37,7 +39,7 @@ const config: Endpoint = {
   handler: async (req) => {
     const off = await storeOff(req)
     if (off) return off
-    return json(publicStoreSettings(await getStoreSettings(req.payload)))
+    return json(await browserStoreSettings(req.payload, await getStoreSettings(req.payload), req))
   },
 }
 
@@ -153,8 +155,8 @@ const restore: Endpoint = {
 
 /**
  * POST /api/store/cron — called by the server itself every 10 minutes (src/instrumentation.ts):
- * abandoned basket emails, and unpaid card/PayPal orders older than a day are cancelled
- * (their stock was never taken).
+ * abandoned basket emails, unpaid card/PayPal orders older than a day are cancelled
+ * (their stock was never taken), and subscription renewals, retries and reminders.
  */
 const cron: Endpoint = {
   path: '/store/cron',
@@ -209,14 +211,17 @@ const cron: Endpoint = {
       }
     }
 
-    // Unpaid card / PayPal orders: the customer never finished paying.
+    // Unpaid orders paid on the provider's page (card, PayPal...): the customer never finished paying.
+    // Subscription renewals are left to the subscription retries.
+    const online = paymentConnectors().filter((c) => !c.offline).map((c) => c.id)
     const stale = await payload.find({
       collection: 'orders',
       where: {
         and: [
           { status: { equals: 'pending' } },
           { paymentStatus: { equals: 'unpaid' } },
-          { paymentMethod: { in: ['stripe', 'paypal'] } },
+          { paymentMethod: { in: online } },
+          { createdVia: { not_equals: 'renewal' } },
           { createdAt: { less_than: new Date(Date.now() - 24 * 3600_000).toISOString() } },
         ],
       },
@@ -228,7 +233,8 @@ const cron: Endpoint = {
       await payload.update({ collection: 'orders', id: o.id as ID, data: { status: 'cancelled' } as never, overrideAccess: true, context: { silent: true } })
       cancelled++
     }
-    return json({ reminded, cancelled })
+    const subscriptions = await runSubscriptions(payload)
+    return json({ reminded, cancelled, subscriptions })
   },
 }
 

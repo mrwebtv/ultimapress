@@ -2,27 +2,20 @@ import crypto from 'crypto'
 import type { CollectionConfig, Field } from 'payload'
 import { amountField } from '@payloadcms/plugin-ecommerce'
 
-import { shopAdmin, shopStaff, staffOrOwner } from '../access'
+import { shopAdmin, shopAdminField, shopStaff, staffOrOwner } from '../access'
 import { internal } from '../fields'
 import { ORDER_STATUSES } from './shop'
 import { takeField } from './products'
 import { pluginCurrencies } from '../currenciesConfig'
 import { orderAfterChange, orderBeforeChange } from '../orders'
+import { paymentMethodField } from '../payments/field'
+import { paymentConnectors } from '../payments'
 
 const money = (name: string, label: string, extra: Record<string, unknown> = {}): Field =>
   amountField({
     currenciesConfig: pluginCurrencies,
     overrides: { name, label, defaultValue: 0, ...(extra as object) } as never,
   }) as Field
-
-export const PAYMENT_METHODS = [
-  { label: 'Card (Stripe)', value: 'stripe' },
-  { label: 'PayPal', value: 'paypal' },
-  { label: 'Bank transfer', value: 'bank' },
-  { label: 'Cash on delivery', value: 'cod' },
-  { label: 'Paid in full with a gift card or points', value: 'free' },
-  { label: 'Other (entered by hand)', value: 'manual' },
-]
 
 /**
  * Orders: the plugin's orders (items, addresses, customer, transactions, amount and
@@ -57,12 +50,15 @@ export const ordersOverride = ({ defaultCollection }: { defaultCollection: Colle
         money('total', 'Line total'),
       ],
     },
-    { name: 'options', label: 'Chosen options', type: 'json', admin: { readOnly: true } },
+    // Only when the customer chose options (size, engraving...): an empty box says nothing.
+    { name: 'options', label: 'Chosen options', type: 'json', admin: { readOnly: true, condition: (_, sibling) => Array.isArray(sibling?.options) && sibling.options.length > 0 } },
     {
       type: 'row',
       fields: [
         { name: 'taxClass', type: 'text', admin: { hidden: true } },
         { name: 'shippable', type: 'checkbox', defaultValue: true, admin: { hidden: true } },
+        { name: 'plan', label: 'Subscription', type: 'text', admin: { readOnly: true, description: 'How often, for subscription items (e.g. 1:month).' } },
+        { name: 'chosenOptions', type: 'json', admin: { disabled: true } },
         { name: 'refundedQty', label: 'Refunded', type: 'number', defaultValue: 0, admin: { readOnly: true } },
         { name: 'giftCard', type: 'json', admin: { hidden: true } },
       ],
@@ -93,7 +89,15 @@ export const ordersOverride = ({ defaultCollection }: { defaultCollection: Colle
       listSearchableFields: ['orderNumber', 'customerEmail', 'customerName'],
       description: undefined,
       components: {
-        edit: { beforeDocumentControls: ['@/components/admin/Store/OrderActions#OrderActions'] },
+        edit: {
+          beforeDocumentControls: [
+            {
+              path: '@/components/admin/Store/OrderActions#OrderActions',
+              // Ways to pay that can send money back, with their names.
+              clientProps: { refundable: Object.fromEntries(paymentConnectors().filter((c) => c.refund).map((c) => [c.id, c.label])) },
+            },
+          ],
+        },
       },
     },
     fields: [
@@ -108,7 +112,7 @@ export const ordersOverride = ({ defaultCollection }: { defaultCollection: Colle
             defaultValue: 'pending',
             index: true,
             options: ORDER_STATUSES.map((s) => ({ ...s })),
-            admin: { width: '33%' },
+            admin: { width: '33%', description: 'Choosing Refunded only changes the status. To send money back, use Refund… at the top.' },
           },
           {
             name: 'customStatus',
@@ -231,7 +235,7 @@ export const ordersOverride = ({ defaultCollection }: { defaultCollection: Colle
               {
                 type: 'row',
                 fields: [
-                  { name: 'paymentMethod', type: 'select', options: PAYMENT_METHODS, admin: { width: '33%' } },
+                  paymentMethodField({ admin: { width: '33%' } }),
                   {
                     name: 'paymentStatus',
                     type: 'select',
@@ -248,7 +252,7 @@ export const ordersOverride = ({ defaultCollection }: { defaultCollection: Colle
                   { name: 'paidAt', type: 'date', admin: { width: '33%', date: { pickerAppearance: 'dayAndTime' } } },
                 ],
               },
-              internal({ name: 'paymentReference', label: 'Payment reference', type: 'text', admin: { description: 'Stripe or PayPal payment ID.' } }),
+              internal({ name: 'paymentReference', label: 'Payment reference', type: 'text', admin: { description: "The payment provider's payment ID." } }),
               internal({ name: 'paymentSession', type: 'text', admin: { hidden: true } }),
               { name: 'exchangeRate', type: 'number', defaultValue: 1, admin: { readOnly: true, description: 'Store currency → order currency.' } },
               {
@@ -339,11 +343,15 @@ export const ordersOverride = ({ defaultCollection }: { defaultCollection: Colle
           { label: 'Checkout', value: 'checkout' },
           { label: 'By hand', value: 'admin' },
           { label: 'Import', value: 'import' },
+          { label: 'Subscription renewal', value: 'renewal' },
         ],
         admin: { position: 'sidebar', readOnly: true },
       },
+      { name: 'subscription', type: 'relationship', relationTo: 'subscriptions', index: true, admin: { position: 'sidebar', readOnly: true, condition: (d) => Boolean(d?.subscription) } },
+      // The payment method the provider kept for renewals (administrators only).
+      { name: 'savedPaymentMethod', type: 'json', access: { read: shopAdminField, update: shopAdminField }, admin: { disabled: true } },
       // What has already happened, so nothing runs twice.
-      ...['stockReduced', 'couponsCounted', 'pointsAwarded', 'downloadsGranted', 'giftCardsIssued', 'salesCounted', 'balancesReturned'].map(
+      ...['stockReduced', 'couponsCounted', 'pointsAwarded', 'downloadsGranted', 'giftCardsIssued', 'salesCounted', 'balancesReturned', 'subscriptionsCreated', 'membershipsGranted'].map(
         (name) => ({ name, type: 'checkbox', defaultValue: false, admin: { hidden: true } }) as Field,
       ),
       {

@@ -1,3 +1,4 @@
+import { isMembersOnly, MembersGate } from '@/components/Members'
 import type { Metadata } from 'next'
 
 import { PayloadRedirects } from '@/components/PayloadRedirects'
@@ -84,7 +85,8 @@ export default async function Page({ params: paramsPromise }: Args) {
       {draft && <LivePreviewListener />}
 
       <RenderHero {...hero} />
-      <RenderBlocks blocks={layout} />
+      {/* Members only: members are sent to /members-only/... (src/proxy.ts), everyone else sees this. */}
+      {isMembersOnly(page) && !draft ? <MembersGate doc={page as never} path={url} /> : <RenderBlocks blocks={layout} />}
     </article>
   )
 }

@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 
-import type { StoreSettingsData } from './settings'
+import type { StoreSettingsData } from '../settings'
 
 /**
  * Stripe and PayPal, called over HTTPS with the keys from Store settings (server only).
@@ -22,7 +22,7 @@ function form(data: Record<string, unknown>, prefix = ''): string[] {
   return out
 }
 
-async function stripe(s: StoreSettingsData, method: 'GET' | 'POST', path: string, body?: Record<string, unknown>, idempotencyKey?: string): Promise<Json> {
+export async function stripe(s: StoreSettingsData, method: 'GET' | 'POST', path: string, body?: Record<string, unknown>, idempotencyKey?: string): Promise<Json> {
   const key = s.stripeSecretKey?.trim()
   if (!key) throw new Error('Stripe is not set up.')
   const res = await fetch(`https://api.stripe.com/v1${path}`, {
@@ -41,42 +41,124 @@ async function stripe(s: StoreSettingsData, method: 'GET' | 'POST', path: string
 }
 
 /** A Stripe Checkout page for the whole order total (one line, so totals always match the order). */
+/**
+ * A Stripe Checkout page for the whole order total (one line, so totals always match the order).
+ * With `save`, the payment method is kept for subscription renewals; with nothing to pay
+ * (a free trial, or Change card), the page only saves the payment method.
+ */
 export async function stripeCreateSession(
   s: StoreSettingsData,
-  args: { orderId: string | number; orderNumber: string; amount: number; currency: string; email: string; successUrl: string; cancelUrl: string },
+  args: {
+    orderId: string | number
+    orderNumber: string
+    amount: number
+    currency: string
+    email: string
+    successUrl: string
+    cancelUrl: string
+    save?: boolean
+    customer?: string
+    /** Idempotency key; defaults to one per order and amount. */
+    key?: string
+  },
 ) {
-  const session = await stripe(
-    s,
-    'POST',
-    '/checkout/sessions',
-    {
-      mode: 'payment',
-      customer_email: args.email,
-      client_reference_id: String(args.orderId),
-      success_url: args.successUrl,
-      cancel_url: args.cancelUrl,
-      metadata: { orderId: String(args.orderId) },
-      payment_intent_data: { metadata: { orderId: String(args.orderId) }, description: `Order ${args.orderNumber}` },
-      line_items: {
-        0: {
-          quantity: 1,
-          price_data: { currency: args.currency.toLowerCase(), unit_amount: args.amount, product_data: { name: `Order ${args.orderNumber}` } },
-        },
-      },
-    },
-    `checkout-${args.orderId}-${args.amount}`,
-  )
+  const who = args.customer ? { customer: args.customer } : { customer_email: args.email }
+  const common = {
+    ...who,
+    client_reference_id: String(args.orderId),
+    success_url: args.successUrl,
+    cancel_url: args.cancelUrl,
+    metadata: { orderId: String(args.orderId) },
+  }
+  const body =
+    args.amount === 0
+      ? {
+          ...common,
+          mode: 'setup',
+          currency: args.currency.toLowerCase(),
+          ...(args.customer ? {} : { customer_creation: 'always' }),
+          setup_intent_data: { metadata: { orderId: String(args.orderId) }, description: `Order ${args.orderNumber}` },
+        }
+      : {
+          ...common,
+          mode: 'payment',
+          ...(args.save && !args.customer ? { customer_creation: 'always' } : {}),
+          payment_intent_data: {
+            metadata: { orderId: String(args.orderId) },
+            description: `Order ${args.orderNumber}`,
+            ...(args.save ? { setup_future_usage: 'off_session' } : {}),
+          },
+          line_items: {
+            0: {
+              quantity: 1,
+              price_data: { currency: args.currency.toLowerCase(), unit_amount: args.amount, product_data: { name: `Order ${args.orderNumber}` } },
+            },
+          },
+        }
+  const session = await stripe(s, 'POST', '/checkout/sessions', body, args.key || `checkout-${args.orderId}-${args.amount}${args.save ? '-save' : ''}`)
   return { id: String(session.id), url: String(session.url) }
 }
 
+const methodLabel = (pm: Json | undefined) => {
+  if (!pm) return undefined
+  const card = pm.card as Json | undefined
+  if (card) return `${String(card.brand || 'Card').replace(/^./, (c) => c.toUpperCase())} ending ${String(card.last4 || '')}`
+  const sepa = pm.sepa_debit as Json | undefined
+  if (sepa) return `Bank account ending ${String(sepa.last4 || '')}`
+  if (pm.type === 'paypal') return 'PayPal'
+  return String(pm.type || 'Saved payment method')
+}
+
 export async function stripeGetSession(s: StoreSettingsData, id: string) {
-  const session = await stripe(s, 'GET', `/checkout/sessions/${encodeURIComponent(id)}`)
+  const session = await stripe(
+    s,
+    'GET',
+    `/checkout/sessions/${encodeURIComponent(id)}?expand[]=payment_intent.payment_method&expand[]=setup_intent.payment_method`,
+  )
+  const pi = (typeof session.payment_intent === 'object' ? session.payment_intent : null) as Json | null
+  const si = (typeof session.setup_intent === 'object' ? session.setup_intent : null) as Json | null
+  const pm = ((pi?.payment_method || si?.payment_method) ?? null) as Json | string | null
+  const pmObj = pm && typeof pm === 'object' ? pm : undefined
+  const pmId = pmObj ? String(pmObj.id || '') : pm ? String(pm) : ''
+  const customer = String((typeof session.customer === 'object' ? (session.customer as Json | null)?.id : session.customer) || '')
   return {
-    paid: session.payment_status === 'paid',
+    paid: session.payment_status === 'paid' || (session.mode === 'setup' && si?.status === 'succeeded'),
+    setup: session.mode === 'setup',
     amount: Number(session.amount_total || 0),
     currency: String(session.currency || '').toUpperCase(),
-    paymentIntent: String(session.payment_intent || ''),
+    paymentIntent: String(pi?.id || session.payment_intent || ''),
     orderId: String((session.metadata as Json | undefined)?.orderId || session.client_reference_id || ''),
+    saved: pmId && customer && (session.mode === 'setup' || pi?.setup_future_usage) ? { customerRef: customer, methodRef: pmId, label: methodLabel(pmObj) } : undefined,
+  }
+}
+
+/** Charges a saved payment method for a renewal (merchant-initiated, customer not present). */
+export async function stripeChargeSaved(
+  s: StoreSettingsData,
+  args: { customer: string; paymentMethod: string; amount: number; currency: string; orderId: string; description: string; key: string },
+) {
+  try {
+    const pi = await stripe(
+      s,
+      'POST',
+      '/payment_intents',
+      {
+        amount: args.amount,
+        currency: args.currency.toLowerCase(),
+        customer: args.customer,
+        payment_method: args.paymentMethod,
+        off_session: true,
+        confirm: true,
+        description: args.description,
+        metadata: { orderId: args.orderId },
+      },
+      args.key,
+    )
+    if (pi.status === 'succeeded') return { ok: true as const, reference: String(pi.id) }
+    return { ok: false as const, error: `Payment ${String(pi.status)}`, customerNeeded: pi.status === 'requires_action' }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'The payment failed.'
+    return { ok: false as const, error: message, customerNeeded: /authenticat|requires_action/i.test(message) }
   }
 }
 

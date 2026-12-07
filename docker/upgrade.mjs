@@ -34,6 +34,8 @@ const MIGRATIONS_INDEX = 'src/migrations/index.ts'
 /** Made again during the build, so the new version is always right. */
 const REGENERATED = new Set(['src/app/(payload)/admin/importMap.js'])
 const TYPES = 'src/payload-types.ts'
+/** The site's own features. UltimaPress ships a blank list here once, then never changes it. */
+const FEATURES_DIR = 'src/features/'
 
 export const readJSON = (file, fallback) => {
   try {
@@ -47,10 +49,11 @@ export const versionOf = (dir) => String(readJSON(path.join(dir, PACKAGE), {}).v
 
 /** True when version a is newer than b (1.2.0 > 1.1.10). */
 export const isNewer = (a, b) => {
-  const pa = String(a).replace(/^v/, '').split('.').map(Number)
-  const pb = String(b).replace(/^v/, '').split('.').map(Number)
+  const pa = String(a).replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0)
+  const pb = String(b).replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0)
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
-  return false
+  // A release is newer than its test build (1.2.3 > 1.2.3-dev).
+  return String(b).includes('-') && !String(a).includes('-')
 }
 const validVersion = (v) => /^\d+\.\d+\.\d+$/.test(String(v))
 
@@ -212,6 +215,11 @@ export const mergeSites = ({ base, ours, theirs, out, baseVersion, newVersion })
     const t = toLF(read(theirs, rel))
     const keep = (buf) => buf !== null && write(out, rel, buf)
 
+    // A file in src/features/ that the site already had from UltimaPress is the site's own from then on.
+    if (rel.startsWith(FEATURES_DIR) && b !== null && o !== null) {
+      keep(o)
+      continue
+    }
     if (same(o, t)) keep(o)
     else if (same(o, b)) keep(t) // only UltimaPress changed it (or removed it)
     else if (same(t, b)) keep(o) // only the site changed it (or added or removed it)
@@ -289,8 +297,9 @@ export const createSources = ({ appDir, cacheDir, download, log = () => {} }) =>
     })
 
   const get = async (version) => {
-    if (!validVersion(version)) throw new Error(`"${version}" is not an UltimaPress version.`)
+    // This image's own code first: a test build (1.2.3-dev) is only ever this image.
     if (versionOf(appDir) === version) return appDir
+    if (!validVersion(version)) throw new Error(`"${version}" is not an UltimaPress version.`)
     if (fs.existsSync(path.join(cached(version), PACKAGE))) return cached(version)
     const tmp = `${cached(version)}.download`
     fs.rmSync(tmp, { recursive: true, force: true })

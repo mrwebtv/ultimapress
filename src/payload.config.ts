@@ -30,6 +30,7 @@ import { activityLogPlugin } from './security/activityLog'
 import { SiteSettings } from './globals/SiteSettings'
 import { siteExportEndpoint, wordpressImportEndpoint } from './endpoints/wordpressImport'
 import { claudeConnectEndpoint } from './endpoints/claudeConnect'
+import { membersPathsEndpoint } from './endpoints/membersPaths'
 import { siteCodeEndpoints } from './endpoints/siteCode'
 import { refreshAfterClaude, siteRefreshEndpoint } from './endpoints/siteRefresh'
 import { migrations } from './migrations'
@@ -202,6 +203,7 @@ export default buildConfig({
     ...securityEndpoints,
     emailTestEndpoint,
     turnstileKeyEndpoint,
+    membersPathsEndpoint,
   ],
   // Last, so it also covers collections that other plugins add.
   plugins: [...plugins, refreshAfterClaude, activityLogPlugin],

@@ -17,6 +17,10 @@ import { Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
 import { storePlugin } from '@/store/plugin'
 import { storeEnabledNow } from '@/store/enabled'
+import siteFeatures from '@/features'
+import { featureMcp, featuresPlugin } from '@/utilities/features'
+
+const featureAI = featureMcp(siteFeatures)
 
 /** Store collections a connected AI can work on (store settings stay out: they hold payment keys). */
 export const STORE_MCP_COLLECTIONS = {
@@ -28,9 +32,15 @@ export const STORE_MCP_COLLECTIONS = {
   coupons: { enabled: true, description: 'Discount coupons.' },
   orders: { enabled: { find: true, update: true }, description: 'Shop orders. Change status to processing, shipped, completed or cancelled; add notes.' },
   'product-reviews': { enabled: { find: true, update: true, delete: true }, description: 'Product reviews. Set approved to publish one.' },
+  subscriptions: {
+    enabled: { find: true, update: true },
+    description: 'Customer subscriptions (renewed automatically). Change status, next payment date, schedule (every + unit) or item quantities.',
+  },
+  'membership-plans': { enabled: true, description: 'Membership plans: who can see members-only pages and posts. joinUrl is the page where people join.' },
+  memberships: { enabled: true, description: 'Customers with access to a membership plan (status active or ended, optional end date).' },
 } as const
 
-const STORE_MCP_FIELDS = new Set(['products', 'variants', 'productCategories', 'brands', 'productTags', 'coupons', 'orders', 'productReviews'])
+const STORE_MCP_FIELDS = new Set(['products', 'variants', 'productCategories', 'brands', 'productTags', 'coupons', 'orders', 'productReviews', 'subscriptions', 'membershipPlans', 'memberships'])
 
 const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
   return doc?.title || ''
@@ -43,6 +53,8 @@ const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
 }
 
 export const plugins: Plugin[] = [
+  // The site's own features (src/features/). First, so every plugin below sees them.
+  featuresPlugin(siteFeatures),
   // The online store (Site Settings > Features > Store). First, so the plugins below see its collections.
   storePlugin,
   // Lets an AI client (Claude, ChatGPT...) work on the site's content and settings (Dashboard > Build with AI).
@@ -70,6 +82,7 @@ export const plugins: Plugin[] = [
       forms: { enabled: true, description: 'Forms built with the form builder.' },
       'form-submissions': { enabled: { find: true }, description: 'Entries sent through forms.' },
       ...STORE_MCP_COLLECTIONS,
+      ...featureAI.collections,
     },
     globals: {
       'site-settings': {
@@ -79,6 +92,7 @@ export const plugins: Plugin[] = [
       },
       header: { enabled: true, description: 'Header menu links, with optional sub-menus.' },
       footer: { enabled: true, description: 'Footer menu links.' },
+      ...featureAI.globals,
     },
     mcp: {
       tools: ultimaPressTools,

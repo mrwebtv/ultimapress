@@ -9,7 +9,8 @@ import { pluginCurrencies } from './currenciesConfig'
 import { COUNTRY_OPTIONS } from './fields'
 import { productsOverride, takeField } from './collections/products'
 import { variantOptionsOverride, variantTypesOverride, variantsOverride } from './collections/variants'
-import { ordersOverride, PAYMENT_METHODS } from './collections/orders'
+import { ordersOverride } from './collections/orders'
+import { paymentMethodField } from './payments/field'
 import {
   Brands,
   CustomerGroups,
@@ -38,6 +39,7 @@ import {
   Suppliers,
 } from './collections/shop'
 import { StoreSettings } from './settings'
+import { MembershipPlans, Memberships, Subscriptions } from './subscriptions/collections'
 import { storeEndpoints } from './endpoints'
 
 /** The store's own collections (everything the plugin does not provide). */
@@ -65,6 +67,9 @@ const storeCollections: CollectionConfig[] = [
   PurchaseOrders,
   ReturnRequests,
   DownloadGrants,
+  Subscriptions,
+  MembershipPlans,
+  Memberships,
 ]
 
 /** Every collection that belongs to the store: hidden and locked while the Store switch is off. */
@@ -104,7 +109,12 @@ const cartsOverride = ({ defaultCollection }: { defaultCollection: CollectionCon
     fields: [
       {
         ...(items as object),
-        fields: [...items.fields, { name: 'itemId', type: 'text', admin: { hidden: true } }, { name: 'options', type: 'json' }],
+        fields: [
+          ...items.fields,
+          { name: 'itemId', type: 'text', admin: { hidden: true } },
+          { name: 'options', type: 'json' },
+          { name: 'plan', type: 'text', admin: { description: 'Subscription schedule, e.g. 1:month.' } },
+        ],
       } as Field,
       ...keep,
       { type: 'row', fields: [subtotal, currency] },
@@ -131,7 +141,7 @@ const transactionsOverride = ({ defaultCollection }: { defaultCollection: Collec
       type: 'row',
       admin: { position: 'sidebar' },
       fields: [
-        { name: 'paymentMethod', type: 'select', options: PAYMENT_METHODS },
+        paymentMethodField(),
         {
           name: 'kind',
           type: 'select',

@@ -36,10 +36,11 @@ type Upgrade = {
 }
 /** True when version a is newer than b (1.2.0 > 1.1.10). */
 const isNewer = (a: string, b: string) => {
-  const pa = a.replace(/^v/, '').split('.').map(Number)
-  const pb = b.replace(/^v/, '').split('.').map(Number)
+  const pa = a.replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0)
+  const pb = b.replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0)
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0)
-  return false
+  // A release is newer than its test build (1.2.3 > 1.2.3-dev).
+  return String(b).includes('-') && !String(a).includes('-')
 }
 
 /** A failed automatic update to a version the site has since reached (or passed) is no longer news. */

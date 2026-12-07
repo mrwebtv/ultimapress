@@ -1,4 +1,5 @@
 import { seoExtraFields } from '@/fields/seoExtras'
+import { membersContentRead, membersOnlyFields } from '@/fields/membersOnly'
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrEditor } from '../../access/roles'
@@ -89,6 +90,7 @@ export const Pages: CollectionConfig<'pages'> = {
             {
               name: 'layout',
               type: 'blocks',
+              access: { read: membersContentRead },
               blocks: [
                 Design,
                 Content,
@@ -151,6 +153,7 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
+    ...membersOnlyFields(),
     slugField(),
   ],
   hooks: {

@@ -19,6 +19,12 @@ export type StoreEmailEvent =
   | 'password_reset'
   | 'gift_card'
   | 'review_received'
+  | 'subscription_started'
+  | 'subscription_upcoming'
+  | 'subscription_payment_failed'
+  | 'subscription_cancelled'
+  | 'subscription_ended'
+  | 'subscription_new'
 
 export type EmailDefault = {
   event: StoreEmailEvent
@@ -186,4 +192,53 @@ export const EMAIL_DEFAULTS: EmailDefault[] = [
     heading: 'New review',
     body: `{{customer_name}} gave {{product}} {{rating}} out of 5.\n\n{{review}}\n\nApprove it: {{admin_link}}`,
   },
+{
+    event: 'subscription_started',
+    title: 'Subscription started',
+    recipient: 'customer',
+    subject: 'Your {{site_title}} subscription has started',
+    heading: 'Thanks for subscribing',
+    body: `Hi {{customer_name}},\n\nYour subscription to {{subscription_items}} has started.\n\nSchedule: {{subscription_schedule}}\nNext payment: {{next_payment}}\n\nYou can skip a delivery, change how often or how many, or cancel any time in your account: {{subscriptions_link}}`,
+  },
+  {
+    event: 'subscription_upcoming',
+    title: 'Next subscription order coming up',
+    recipient: 'customer',
+    subject: 'Your next {{site_title}} order is on {{next_payment}}',
+    heading: 'Your next order is coming up',
+    body: `Hi {{customer_name}},\n\nYour next subscription order for {{subscription_items}} will be placed on {{next_payment}}.\n\nWant to skip it or change something? {{subscriptions_link}}`,
+  },
+  {
+    event: 'subscription_payment_failed',
+    title: 'Subscription payment failed',
+    recipient: 'customer',
+    subject: 'We could not take your {{site_title}} subscription payment',
+    heading: 'Your payment did not go through',
+    body: `Hi {{customer_name}},\n\nWe tried to take the payment for your subscription to {{subscription_items}}, but it did not go through ({{error}}).\n\nWe will try again on {{retry_date}}. To keep your subscription going, please update your payment method: {{subscriptions_link}}`,
+  },
+  {
+    event: 'subscription_cancelled',
+    title: 'Subscription cancelled',
+    recipient: 'customer',
+    subject: 'Your {{site_title}} subscription is cancelled',
+    heading: 'Subscription cancelled',
+    body: `Hi {{customer_name}},\n\nYour subscription to {{subscription_items}} is cancelled. {{cancel_note}}\n\nChanged your mind? You can subscribe again any time: {{shop_link}}`,
+  },
+  {
+    event: 'subscription_ended',
+    title: 'Subscription ended',
+    recipient: 'customer',
+    subject: 'Your {{site_title}} subscription has ended',
+    heading: 'Your subscription has ended',
+    body: `Hi {{customer_name}},\n\nYour subscription to {{subscription_items}} has now ended. Thank you for being with us.\n\n{{shop_link}}`,
+  },
+  {
+    event: 'subscription_new',
+    title: 'New subscription or cancellation (to you)',
+    recipient: 'admin',
+    subject: 'Subscription {{subscription_event}}: {{subscription_items}}',
+    heading: 'Subscription {{subscription_event}}',
+    body: `{{customer_name}} ({{customer_email}}): {{subscription_items}}, {{subscription_schedule}}.\n\n{{admin_link}}`,
+  },
 ]
+

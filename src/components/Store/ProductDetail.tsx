@@ -26,6 +26,10 @@ export function ProductDetail({ product, settings, compact = false }: { product:
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; ok?: boolean } | null>(null)
   const [uploading, setUploading] = useState<string | null>(null)
+  // Subscriptions: '' = one-off purchase, or a schedule ("1:month").
+  const sub = product.subscription
+  const [plan, setPlan] = useState(sub?.only ? sub.plans[0]?.key || '' : '')
+  const [lastPlan, setLastPlan] = useState(sub?.plans[0]?.key || '')
   const wish = useList('wishlist')
   const compare = useList('compare')
   const id = Number(product.id)
@@ -117,7 +121,7 @@ export function ProductDetail({ product, settings, compact = false }: { product:
     if (variable && !variant) return setMessage({ text: `Please choose ${product.attributes.filter((a) => !chosen[a.id]).map((a) => a.label.toLowerCase()).join(' and ')}.` })
     const options = product.customOptions.filter((o) => extras[o.id]).map((o) => ({ id: o.id, value: extras[o.id] }))
     setBusy(true)
-    const r = await storeApi('cart/add', { product: product.id, variant: variant?.id, quantity: qty, options })
+    const r = await storeApi('cart/add', { product: product.id, variant: variant?.id, quantity: qty, options, plan: plan || undefined })
     setBusy(false)
     setMessage(r.error ? { text: r.error } : { text: 'Added to your basket.', ok: true })
   }
@@ -177,6 +181,20 @@ export function ProductDetail({ product, settings, compact = false }: { product:
         )}
 
         {product.shortDescription && <p className="whitespace-pre-line text-muted-foreground">{product.shortDescription}</p>}
+
+        {sub && product.type !== 'grouped' && (
+          <SubscribeChoice
+            sub={sub}
+            plan={plan}
+            unit={unit}
+            currency={product.currency}
+            onChange={(p) => {
+              setPlan(p)
+              if (p) setLastPlan(p)
+            }}
+            lastPlan={lastPlan}
+          />
+        )}
 
         {/* Attributes */}
         {product.attributes.map((a) => (
@@ -404,3 +422,85 @@ export function ProductDetail({ product, settings, compact = false }: { product:
     </div>
   )
 }
+
+type SubOffer = NonNullable<ProductView['subscription']>
+
+/** One-off or Subscribe & Save, how often, and what a subscription costs. */
+function SubscribeChoice({
+  sub,
+  plan,
+  lastPlan,
+  unit,
+  currency,
+  onChange,
+}: {
+  sub: SubOffer
+  plan: string
+  lastPlan: string
+  unit: number
+  currency: string
+  onChange: (plan: string) => void
+}) {
+  const subscribed = Math.round((unit * (100 - sub.discountPercent)) / 100)
+  const label = (k: string) => sub.plans.find((p) => p.key === k)?.label || ''
+  const schedule = (
+    <select
+      aria-label="How often"
+      className="rounded-[var(--radius)] border border-border bg-background px-2 py-1.5 text-sm"
+      value={plan || lastPlan}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {sub.plans.map((p) => (
+        <option key={p.key} value={p.key}>
+          {p.label.replace(/^./, (c) => c.toUpperCase())}
+        </option>
+      ))}
+    </select>
+  )
+  const terms = [
+    sub.trialDays > 0 ? `${sub.trialDays}-day free trial` : '',
+    sub.signUpFee > 0 ? `${formatMoney(sub.signUpFee, currency)} sign-up fee` : '',
+    sub.length > 0 ? `ends after ${sub.length} payment${sub.length === 1 ? '' : 's'}` : 'cancel any time',
+  ].filter(Boolean)
+
+  if (sub.only) {
+    return (
+      <div className="flex flex-col gap-2 rounded-[var(--radius)] border border-border p-4 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <strong>
+            {formatMoney(subscribed, currency)} {label(plan || lastPlan)}
+          </strong>
+          {sub.plans.length > 1 && schedule}
+        </div>
+        <p className="text-muted-foreground">Subscription: {terms.join(', ')}.</p>
+      </div>
+    )
+  }
+  const option = 'flex cursor-pointer items-start gap-3 rounded-[var(--radius)] border p-3'
+  return (
+    <fieldset className="flex flex-col gap-2 text-sm">
+      <legend className="sr-only">How would you like to buy?</legend>
+      <label className={`${option} ${!plan ? 'border-[color:var(--up-primary)]' : 'border-border'}`}>
+        <input type="radio" name="purchase" checked={!plan} onChange={() => onChange('')} className="mt-1" />
+        <span>
+          <strong>One-off purchase</strong> · {formatMoney(unit, currency)}
+        </span>
+      </label>
+      <label className={`${option} ${plan ? 'border-[color:var(--up-primary)]' : 'border-border'}`}>
+        <input type="radio" name="purchase" checked={Boolean(plan)} onChange={() => onChange(lastPlan)} className="mt-1" />
+        <span className="flex flex-col gap-2">
+          <span>
+            <strong>Subscribe{sub.discountPercent > 0 ? ` & save ${sub.discountPercent}%` : ''}</strong> · {formatMoney(subscribed, currency)}
+          </span>
+          {plan && (
+            <span className="flex flex-wrap items-center gap-2">
+              {sub.plans.length > 1 ? schedule : <span>{label(plan).replace(/^./, (c) => c.toUpperCase())}</span>}
+              <span className="text-muted-foreground">Skip or cancel any time.</span>
+            </span>
+          )}
+        </span>
+      </label>
+    </fieldset>
+  )
+}
+

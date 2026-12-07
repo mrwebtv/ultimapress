@@ -4,6 +4,8 @@ import crypto from 'crypto'
 import { hasRole } from '../access/roles'
 import { getServerSideURL } from '../utilities/getURL'
 import { isStoreEnabled } from '../store/enabled'
+import siteFeatures from '../features'
+import { featureConnectOps } from '../utilities/features'
 
 /** Every operation the MCP plugin allows, so the connection can do whatever the user's role allows. */
 const collectionOps = {
@@ -27,6 +29,9 @@ const storeOps = {
   coupons: { find: true, create: true, update: true, delete: true },
   orders: { find: true, update: true },
   productReviews: { find: true, update: true, delete: true },
+  subscriptions: { find: true, update: true },
+  membershipPlans: { find: true, create: true, update: true, delete: true },
+  memberships: { find: true, create: true, update: true, delete: true },
 }
 const globalOps = {
   siteSettings: { find: true, update: true },
@@ -64,6 +69,8 @@ export const claudeConnectEndpoint: Endpoint = {
         ...collectionOps,
         ...((await isStoreEnabled(req.payload)) ? storeOps : {}),
         ...globalOps,
+        // The site's own features (src/features/index.ts, ai)
+        ...featureConnectOps(siteFeatures),
         // Our own writePost / writePage / addImage tools
         'payload-mcp-tool': { writePost: true, writePage: true, addImage: true },
       } as never,

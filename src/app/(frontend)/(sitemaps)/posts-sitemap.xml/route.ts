@@ -1,3 +1,4 @@
+import { notMembersOnly } from '@/fields/membersOnly'
 import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
@@ -20,8 +21,9 @@ const getPostsSitemap = unstable_cache(
         _status: {
           equals: 'published',
         },
-        // Pages hidden from search engines stay out of the sitemap.
+        // Pages hidden from search engines stay out of the sitemap, and so do members-only ones.
         'meta.noindex': { not_equals: true },
+        ...notMembersOnly,
       },
       select: {
         slug: true,

@@ -9,10 +9,11 @@ import { getStoreSettings, publicStoreSettings } from '../settings'
 import { assignInvoiceNumber } from '../orders'
 import { sendOrderConfirmation } from '../orderEmail'
 import { sendStoreEmail } from '../email/send'
-import { paypalCapture, paypalCreateOrder, stripeCreateSession, stripeGetSession, verifyStripeSignature } from '../payments'
+import { paymentConnector, paymentContext, paymentOptions, type ConfirmedPayment, type PaymentOrder } from '../payments'
+import { currencyInfo } from '../engine/money'
 import { loginCustomer } from '../customerAuth'
 import { body, cookieHeader, CART_COOKIE, currentCustomer, fail, findCart, isEmail, json, safeEqual, str } from './util'
-import { quoteForCart, type CheckoutState } from './cart'
+import { cartItems, quoteForCart, type CheckoutState } from './cart'
 
 type Doc = Record<string, unknown>
 type ID = number | string
@@ -42,14 +43,31 @@ function address(v: unknown, required: boolean): { value?: Doc; error?: string }
 
 const toLocation = (a?: Doc) => (a?.country ? { country: String(a.country), region: String(a.state || ''), postcode: String(a.postalCode || '') } : null)
 
+/** What a payment connector is told about an order. */
+export function paymentOrder(order: Doc, email?: string): PaymentOrder {
+  const cur = currencyInfo(String(order.currency))
+  return {
+    id: String(order.id),
+    number: String(order.orderNumber || order.id),
+    amount: Number(order.amount || 0),
+    currency: cur.code,
+    decimals: cur.decimals,
+    email: String(email || order.customerEmail || ''),
+    customerName: String(order.customerName || '') || undefined,
+  }
+}
+
 /** Payment received: once only, and only when the amount and currency match the order. */
 export async function confirmPaid(
   payload: Payload,
   orderId: ID,
-  p: { method: 'stripe' | 'paypal'; reference: string; amount: number; currency: string },
+  p: { method: string; reference: string; amount: number; currency: string; saved?: ConfirmedPayment['saved']; session?: string },
 ) {
-  const order = (await payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true }).catch(() => null)) as unknown as Doc | null
+  const order = (await payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true, showHiddenFields: true }).catch(() => null)) as unknown as Doc | null
   if (!order) return { ok: false, reason: 'Order not found' }
+  // A payment for an older attempt at the same basket (the customer went back and started again).
+  if (p.session && order.paymentSession && p.session !== order.paymentSession) return { ok: false, reason: 'Old payment session' }
+  if (p.method !== order.paymentMethod) return { ok: false, reason: 'Different way to pay' }
   if (order.paymentStatus === 'paid' || order.paymentStatus === 'partially_refunded' || order.paymentStatus === 'refunded') return { ok: true, order }
   if (p.amount !== Number(order.amount) || p.currency.toUpperCase() !== String(order.currency).toUpperCase()) {
     payload.logger.error({ orderId, expected: order.amount, got: p.amount }, 'Payment amount does not match the order')
@@ -61,7 +79,8 @@ export async function confirmPaid(
     })
     return { ok: false, reason: 'Amount mismatch' }
   }
-  const transaction = await payload.create({
+  // Nothing taken (a free trial: the payment method was only saved): no transaction.
+  const transaction = p.amount === 0 ? null : await payload.create({
     collection: 'transactions',
     overrideAccess: true,
     data: {
@@ -86,7 +105,8 @@ export async function confirmPaid(
       paymentStatus: 'paid',
       paidAt: new Date().toISOString(),
       paymentReference: p.reference,
-      transactions: [...((order.transactions as unknown[]) || []).map(idOf), transaction.id],
+      ...(p.saved?.methodRef ? { savedPaymentMethod: p.saved } : {}),
+      transactions: [...((order.transactions as unknown[]) || []).map(idOf), ...(transaction ? [transaction.id] : [])],
     } as never,
     context: { silent: true },
   })) as unknown as Doc
@@ -153,11 +173,22 @@ const checkout: Endpoint = {
     if (quote.shippingRequired && !quote.shipping) return fail('Please choose a delivery option.')
 
     const total = quote.totals.total
-    const available = Object.entries(pub.payments).filter(([, v]) => v).map(([k]) => k)
-    const paymentMethod = total === 0 ? 'free' : method
-    if (paymentMethod !== 'free' && !available.includes(paymentMethod)) return fail('Please choose how you would like to pay.')
-    if (paymentMethod === 'paypal' && !['EUR', 'USD', 'GBP', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'JPY', 'SGD', 'HKD', 'MXN', 'BRL'].includes(quote.currency.code))
-      return fail('PayPal does not accept this currency. Please choose another currency or way to pay.')
+    const options = await paymentOptions(paymentContext(payload, settings, req))
+    // Subscriptions: an account to manage them, and a way to pay that can renew.
+    const subscribing = quote.lines.some((l) => l.plan)
+    if (subscribing && !customer && !createAccount) {
+      return fail(pub.allowRegistration ? 'Please create an account (or log in) to subscribe: you manage your subscription there.' : 'Please log in to subscribe.')
+    }
+    if (subscribing && method && !options.recurring.includes(method) && !options.manual.includes(method)) {
+      return fail(`${options.payments[method] || 'This way to pay'} cannot be used for subscriptions. Please choose another.`)
+    }
+    // Nothing to pay today (a free trial) still needs a way to pay the renewals.
+    const paymentMethod = total === 0 && !subscribing ? 'free' : method
+    const connector = paymentMethod === 'free' ? undefined : paymentConnector(paymentMethod)
+    if (paymentMethod !== 'free' && (!connector || !options.payments[paymentMethod])) return fail('Please choose how you would like to pay.')
+    if (options.currencies[paymentMethod] && !options.currencies[paymentMethod].includes(quote.currency.code))
+      return fail(`${options.payments[paymentMethod]} does not accept this currency. Please choose another currency or way to pay.`)
+    if (connector && !connector.offline && !connector.start) return fail('Please choose how you would like to pay.')
 
     // A previous unpaid attempt for this basket is cancelled (gift card balance and points go back).
     if (cart.order) {
@@ -197,7 +228,7 @@ const checkout: Endpoint = {
       })
     }
 
-    const status = paymentMethod === 'free' || paymentMethod === 'cod' ? 'processing' : paymentMethod === 'bank' ? 'on_hold' : 'pending'
+    const status = paymentMethod === 'free' || (total === 0 && connector?.offline) ? 'processing' : connector?.offline ? connector.offline.status : 'pending'
     const order = (await payload.create({
       collection: 'orders',
       overrideAccess: true,
@@ -226,6 +257,8 @@ const checkout: Endpoint = {
           options: l.options.map((o) => ({ label: o.label, value: /^\d+:[a-f0-9]{48}$/.test(o.value) ? `File #${o.value.split(':')[0]}` : o.value, extraPrice: o.extraPrice })),
           taxClass: l.taxClass,
           shippable: l.shippable,
+          plan: l.plan || undefined,
+          chosenOptions: l.plan ? cartItems(cart).find((c) => c.id === l.id)?.options || [] : undefined,
         })),
         coupons: quote.coupons.map((c) => ({ code: c.code, amount: c.amount, coupon: c.id })),
         giftCards: quote.giftCards.map((g) => ({ code: g.code, amount: g.amount, card: g.id })),
@@ -243,8 +276,8 @@ const checkout: Endpoint = {
         exchangeRate: quote.rate,
         pricesIncludeTax: quote.pricesIncludeTax,
         paymentMethod,
-        paymentStatus: paymentMethod === 'free' ? 'paid' : 'unpaid',
-        paidAt: paymentMethod === 'free' ? new Date().toISOString() : undefined,
+        paymentStatus: paymentMethod === 'free' || (total === 0 && connector?.offline) ? 'paid' : 'unpaid',
+        paidAt: paymentMethod === 'free' || (total === 0 && connector?.offline) ? new Date().toISOString() : undefined,
         customerNote: pub.orderNotes ? str(data.customerNote, 2000) : undefined,
         pointsUsed: quote.pointsUsed,
         pointsEarned: customer ? quote.pointsEarned : 0,
@@ -271,35 +304,19 @@ const checkout: Endpoint = {
     const headers = new Headers({ 'Cache-Control': 'no-store' })
     if (setCookie) headers.append('Set-Cookie', setCookie)
 
-    if (paymentMethod === 'stripe' || paymentMethod === 'paypal') {
+    if (connector && !connector.offline && connector.start) {
       await payload.update({ collection: 'carts', id: cart.id as number, data: { order: order.id, checkout: state } as never, overrideAccess: true })
       try {
-        if (paymentMethod === 'stripe') {
-          const session = await stripeCreateSession(settings, {
-            orderId: order.id as ID,
-            orderNumber: String(order.orderNumber),
-            amount: total,
-            currency: quote.currency.code,
-            email,
-            successUrl: `${site}/api/store/payments/stripe/return?order=${order.id}&key=${key}&session={CHECKOUT_SESSION_ID}`,
-            cancelUrl: `${site}/checkout?cancelled=1`,
-          })
-          await payload.update({ collection: 'orders', id: order.id as ID, data: { paymentSession: session.id }, overrideAccess: true, context: { orderEffects: true } })
-          return Response.json({ redirect: session.url, orderId: order.id }, { headers })
-        }
-        const pp = await paypalCreateOrder(settings, {
-          orderId: order.id as ID,
-          orderNumber: String(order.orderNumber),
-          amount: total,
-          currency: quote.currency.code,
-          decimals: quote.currency.decimals,
-          returnUrl: `${site}/api/store/payments/paypal/return?order=${order.id}&key=${key}`,
+        const started = await connector.start(paymentContext(payload, settings, req), paymentOrder(order, email), {
+          returnUrl: `${site}/api/store/payments/${connector.id}/return?order=${order.id}&key=${key}`,
           cancelUrl: `${site}/checkout?cancelled=1`,
+          saveForRenewals: subscribing && Boolean(connector.recurring),
         })
-        await payload.update({ collection: 'orders', id: order.id as ID, data: { paymentSession: pp.id }, overrideAccess: true, context: { orderEffects: true } })
-        return Response.json({ redirect: pp.url, orderId: order.id }, { headers })
+        if (!started?.redirect || !/^https:\/\//.test(started.redirect)) throw new Error('The payment provider gave no payment page.')
+        await payload.update({ collection: 'orders', id: order.id as ID, data: { paymentSession: started.session }, overrideAccess: true, context: { orderEffects: true } })
+        return Response.json({ redirect: started.redirect, orderId: order.id }, { headers })
       } catch (err) {
-        payload.logger.error({ err }, 'Payment could not be started')
+        payload.logger.error({ err, connector: connector.id }, 'Payment could not be started')
         await payload.update({ collection: 'orders', id: order.id as ID, data: { status: 'failed' }, overrideAccess: true, context: { silent: true } })
         return fail('The payment could not be started. Please try again or choose another way to pay.', 502)
       }
@@ -329,98 +346,67 @@ const redirect = (to: string, clearCart = false) => {
   return new Response(null, { status: 303, headers })
 }
 
-/** GET /api/store/payments/stripe/return — Stripe sends the customer back here. */
-const stripeReturn: Endpoint = {
-  path: '/store/payments/stripe/return',
+/** GET /api/store/payments/<connector>/return — the payment provider sends the customer back here. */
+const paymentReturn: Endpoint = {
+  path: '/store/payments/:connector/return',
   method: 'get',
   handler: async (req) => {
     const off = await storeOff(req)
     if (off) return off
+    const connector = paymentConnector(req.routeParams?.connector)
     const found = await orderForReturn(req)
-    if (!found) return redirect('/checkout?error=order')
+    if (!found || !connector) return redirect('/checkout?error=order')
     const { order, key, url } = found
-    const sessionId = url.searchParams.get('session') || ''
-    if (sessionId && sessionId === order.paymentSession) {
+    if (connector.confirmReturn && order.paymentMethod === connector.id && order.paymentStatus === 'unpaid' && order.paymentSession) {
       try {
         const s = await getStoreSettings(req.payload)
-        const session = await stripeGetSession(s, sessionId)
-        if (session.paid && session.orderId === String(order.id)) {
-          await confirmPaid(req.payload, order.id as ID, { method: 'stripe', reference: session.paymentIntent, amount: session.amount, currency: session.currency })
+        const paid = await connector.confirmReturn(paymentContext(req.payload, s, req), {
+          session: String(order.paymentSession),
+          params: url.searchParams,
+          order: paymentOrder(order),
+        })
+        if (paid && paid.orderId === String(order.id)) {
+          await confirmPaid(req.payload, order.id as ID, { ...paid, method: connector.id, session: String(order.paymentSession) })
         }
       } catch (err) {
-        req.payload.logger.error({ err }, 'Could not check the Stripe payment')
+        req.payload.logger.error({ err, connector: connector.id }, 'Could not check the payment')
+        return redirect(`/checkout?error=${encodeURIComponent(connector.id)}`)
       }
     }
     return redirect(`/order/${order.id}?key=${key}`, true)
   },
 }
 
-/** POST /api/store/payments/stripe/webhook — Stripe tells the site a payment went through. */
-const stripeWebhook: Endpoint = {
-  // up-security: called by Stripe; every request must carry a valid Stripe-Signature (HMAC with the webhook secret).
-  path: '/store/payments/stripe/webhook',
+/** POST /api/store/payments/<connector>/webhook — the payment provider tells the site a payment went through. */
+const paymentWebhook: Endpoint = {
+  // up-security: called by the payment provider; each connector verifies the request's signature first and the handler returns 401 when it fails.
+  path: '/store/payments/:connector/webhook',
   method: 'post',
   handler: async (req) => {
     const off = await storeOff(req)
     if (off) return off
-    const s = await getStoreSettings(req.payload)
-    const secret = s.stripeWebhookSecret?.trim() || ''
+    const connector = paymentConnector(req.routeParams?.connector)
+    if (!connector?.webhook) return Response.json({ error: 'Not found' }, { status: 404 })
+    if (!rateLimit(`webhook:${connector.id}:${clientIp(req)}`, 300, 60_000)) return tooMany()
     const text = await (req as unknown as Request).text()
-    if (!secret || !verifyStripeSignature(text, req.headers.get('stripe-signature'), secret)) {
-      return Response.json({ error: 'Invalid signature' }, { status: 401 })
-    }
-    let event: Doc
+    if (text.length > 1_000_000) return Response.json({ error: 'Too large' }, { status: 413 })
+    const s = await getStoreSettings(req.payload)
+    let result: ConfirmedPayment[] | 'invalid'
     try {
-      event = JSON.parse(text)
-    } catch {
-      return Response.json({ error: 'Bad request' }, { status: 400 })
+      result = await connector.webhook(paymentContext(req.payload, s, req), { body: text, headers: req.headers })
+    } catch (err) {
+      req.payload.logger.error({ err, connector: connector.id }, 'Payment webhook failed')
+      return Response.json({ error: 'Webhook failed' }, { status: 500 })
     }
-    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
-      const session = ((event.data as unknown as Doc)?.object || {}) as unknown as Doc
-      const orderId = Number((session.metadata as unknown as Doc | undefined)?.orderId || session.client_reference_id)
-      if (orderId && session.payment_status === 'paid') {
-        const order = (await req.payload.findByID({ collection: 'orders', id: orderId, depth: 0, overrideAccess: true, showHiddenFields: true }).catch(() => null)) as unknown as Doc | null
-        if (order && order.paymentSession === session.id) {
-          await confirmPaid(req.payload, orderId, {
-            method: 'stripe',
-            reference: String(session.payment_intent || session.id),
-            amount: Number(session.amount_total || 0),
-            currency: String(session.currency || ''),
-          })
-        }
-      }
+    if (result === 'invalid') return Response.json({ error: 'Invalid signature' }, { status: 401 })
+    for (const paid of result) {
+      const orderId = Number(paid.orderId)
+      if (!orderId) continue
+      await confirmPaid(req.payload, orderId, { ...paid, method: connector.id })
     }
     return Response.json({ received: true })
   },
 }
 
-/** GET /api/store/payments/paypal/return — PayPal sends the customer back here after approving. */
-const paypalReturn: Endpoint = {
-  path: '/store/payments/paypal/return',
-  method: 'get',
-  handler: async (req) => {
-    const off = await storeOff(req)
-    if (off) return off
-    const found = await orderForReturn(req)
-    if (!found) return redirect('/checkout?error=order')
-    const { order, key, url } = found
-    const token = url.searchParams.get('token') || ''
-    if (token && token === order.paymentSession && order.paymentStatus === 'unpaid') {
-      try {
-        const s = await getStoreSettings(req.payload)
-        const decimals = (await import('../engine/money')).currencyInfo(String(order.currency)).decimals
-        const cap = await paypalCapture(s, token, decimals)
-        if (cap.completed && cap.orderId === String(order.id)) {
-          await confirmPaid(req.payload, order.id as ID, { method: 'paypal', reference: cap.captureId, amount: cap.amount, currency: cap.currency })
-        }
-      } catch (err) {
-        req.payload.logger.error({ err }, 'Could not capture the PayPal payment')
-        return redirect('/checkout?error=paypal')
-      }
-    }
-    return redirect(`/order/${order.id}?key=${key}`, true)
-  },
-}
-
-export const checkoutEndpoints: Endpoint[] = [checkout, stripeReturn, stripeWebhook, paypalReturn]
+export const checkoutEndpoints: Endpoint[] = [checkout, paymentReturn, paymentWebhook]
 export { json }

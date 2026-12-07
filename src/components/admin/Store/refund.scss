@@ -1,0 +1,265 @@
+/* The refund window on an order. Same tokens as the shared confirm dialog
+   (src/components/ConfirmDialog/confirm.scss), so it matches the admin in light and dark mode. */
+.up-refund {
+  --r-bg: var(--up-card, var(--theme-elevation-50));
+  --r-ink: var(--up-ink, var(--theme-text));
+  --r-muted: var(--up-muted, var(--theme-elevation-600));
+  --r-line: var(--up-line, var(--theme-elevation-150));
+  --r-field: var(--up-field, var(--theme-input-bg, transparent));
+  --r-accent: var(--up-accent, var(--up-primary, #7c3aed));
+  --r-soft: var(--up-accent-soft, color-mix(in srgb, var(--r-accent) 14%, transparent));
+  --r-danger: var(--up-pink, #e5486d);
+  --r-radius: var(--up-radius-l, 16px);
+
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-radius);
+  background: var(--r-bg);
+  color: var(--r-ink);
+  font-family: var(--font-body, inherit);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.32);
+  animation: up-refund-in 0.14s ease-out both;
+  &::backdrop {
+    background: rgb(10 8 20 / 0.55);
+    backdrop-filter: blur(2px);
+  }
+}
+@keyframes up-refund-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .up-refund { animation: none; }
+}
+
+.up-refund__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 20px;
+}
+.up-refund__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+.up-refund__close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--r-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  &:hover { background: var(--r-soft); color: var(--r-ink); }
+  &:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+}
+.up-refund__lead {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--r-muted);
+  strong { color: var(--r-ink); }
+}
+.up-refund__section { display: flex; flex-direction: column; gap: 8px; }
+.up-refund__label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--r-muted);
+}
+.up-refund__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--r-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.up-refund__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  & + & { border-top: 1px solid var(--r-line); }
+}
+.up-refund__item-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up-refund__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  > span { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  small { color: var(--r-muted); }
+  button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--r-ink);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 9px;
+    &:hover:not(:disabled) { background: var(--r-soft); }
+    &:disabled { opacity: 0.35; cursor: default; }
+  }
+}
+.up-refund__muted { color: var(--r-muted); font-size: 13px; }
+
+.up-refund__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+.up-refund__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  > input {
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--r-line);
+    border-radius: 10px;
+    background: var(--r-field);
+    color: var(--r-ink);
+    font: inherit;
+    font-size: 15px;
+    &:focus { outline: 2px solid var(--r-accent); outline-offset: 1px; }
+  }
+}
+.up-refund__money {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  background: var(--r-field);
+  &:focus-within { outline: 2px solid var(--r-accent); outline-offset: 1px; }
+  > span { padding: 0 4px 0 12px; color: var(--r-muted); font-size: 13px; font-weight: 600; }
+  input {
+    width: 130px;
+    min-height: 40px;
+    padding: 0 12px 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--r-ink);
+    font: inherit;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    &:focus { outline: none; }
+  }
+}
+.up-refund__link {
+  padding: 0 0 11px;
+  border: 0;
+  background: none;
+  color: var(--r-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
+.up-refund__toggles { display: flex; flex-direction: column; gap: 12px; }
+.up-refund__toggle {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  small { display: block; margin-top: 2px; color: var(--r-muted); font-size: 12px; }
+  &.is-off { cursor: default; color: var(--r-muted); }
+}
+.up-refund__switch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--r-line);
+  transition: background 0.15s;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    transition: transform 0.15s;
+  }
+}
+.up-refund__toggle input:checked + .up-refund__switch {
+  background: var(--r-accent);
+  &::after { transform: translateX(16px); }
+}
+.up-refund__toggle input:focus-visible + .up-refund__switch { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+.up-refund__toggle input:disabled + .up-refund__switch { opacity: 0.45; }
+
+.up-refund__summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--r-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.up-refund__message {
+  margin: 0;
+  font-size: 14px;
+  color: var(--theme-success-500, #22c55e);
+  &.is-bad { color: var(--r-danger); }
+}
+.up-refund__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.up-refund__btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--r-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--r-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover:not(:disabled) { background: var(--r-soft); }
+  &:disabled { opacity: 0.5; cursor: default; }
+  &:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 2px; }
+  &.is-primary {
+    border-color: transparent;
+    background: var(--r-danger);
+    color: #fff;
+    &:hover:not(:disabled) { filter: brightness(1.08); }
+  }
+}
+@media (max-width: 480px) {
+  .up-refund__actions { flex-direction: column-reverse; .up-refund__btn { width: 100%; } }
+}
